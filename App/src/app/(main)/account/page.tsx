@@ -235,7 +235,7 @@ function AccountInformation() {
     }
 
     return (
-        <form onSubmit={onSubmit} className='flex flex-col gap-6'>
+        <form method='post' onSubmit={onSubmit} className='flex flex-col gap-6'>
             {(Object.keys(fieldLabels) as (keyof accountFormSchemaType)[]).map((key) => (
                 <Card.Root key={key} size='sm'>
                     <Card.Body>
@@ -324,7 +324,7 @@ function AccountPasswordDialog() {
                 <Dialog.Backdrop />
                 <Dialog.Positioner>
                     <Dialog.Content asChild>
-                        <form onSubmit={onSubmit}>
+                        <form method='post' onSubmit={onSubmit}>
                             <Dialog.Header>
                                 <Dialog.Title>Update Password</Dialog.Title>
                             </Dialog.Header>

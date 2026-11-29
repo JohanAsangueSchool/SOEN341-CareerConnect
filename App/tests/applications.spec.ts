@@ -1,6 +1,6 @@
 import { type Page, type Route, expect, test } from '@playwright/test';
 
-import { WORKER_STATE } from './helpers';
+import { WORKER_STATE, applyWithResume } from './helpers';
 
 /**
  * US-05 — Job Application Submission (AC-05.1 … AC-05.4)
@@ -67,14 +67,6 @@ function fulfilApply(route: Route, status: number, body: object) {
     return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 }
 
-/** Opens the apply dialog and submits with the resume it preselects. */
-async function submitApplication(page: Page) {
-    await page.getByRole('button', { name: 'Apply Now' }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByLabel('Resume')).toBeVisible();
-    await dialog.getByRole('button', { name: 'Submit application' }).click();
-}
-
 test('AC-05.2 applying shows an explicit confirmation', async ({ page }) => {
     const jobId = await openJobWithButton(page, 'Apply Now');
 
@@ -91,7 +83,7 @@ test('AC-05.2 applying shows an explicit confirmation', async ({ page }) => {
         });
     });
 
-    await submitApplication(page);
+    await applyWithResume(page);
 
     await expect(page.getByText('Your application was submitted successfully.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Applied' })).toBeDisabled();
@@ -112,7 +104,7 @@ test('AC-05.3 a second application to the same posting is refused', async ({ pag
         });
     });
 
-    await submitApplication(page);
+    await applyWithResume(page);
 
     await expect(page.getByText('You have already applied to this job.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Applied' })).toBeDisabled();

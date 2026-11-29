@@ -3,6 +3,7 @@ import { type Browser, type Page, expect, test } from '@playwright/test';
 import {
     RECRUITER_STATE,
     WORKER_STATE,
+    applyWithResume,
     openNotifications,
     uniqueTitle,
     worker,
@@ -165,7 +166,7 @@ test.describe.serial('Notifications for a posting', () => {
     test('AC-24.2 a new application shows as a notification for the Recruiter', async () => {
         await seeker.goto(`/jobs/${jobId}`);
         // Apply Now is enabled once the page has checked the Worker has not applied yet.
-        await seeker.getByRole('button', { name: 'Apply Now' }).click();
+        await applyWithResume(seeker);
         await expect(
             seeker.getByText('Your application was submitted successfully.'),
         ).toBeVisible();

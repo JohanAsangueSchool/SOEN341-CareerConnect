@@ -73,9 +73,11 @@ test('AC-10.2 a Recruiter can leave feedback on an application', async ({ page }
 
 /** The candidate card for the shared Worker account. */
 function workerCandidateCard(page: Page) {
+    // Other accounts can share the Worker's name, so the email pins the card.
     return page
         .getByRole('heading', { name: worker.fullName, exact: true })
-        .locator('xpath=ancestor::div[.//a[starts-with(@href, "mailto:")]][1]');
+        .locator('xpath=ancestor::div[.//a[starts-with(@href, "mailto:")]][1]')
+        .filter({ has: page.locator(`a[href="mailto:${worker.email}"]`) });
 }
 
 /** Searches for the shared Worker on the candidate search page. */

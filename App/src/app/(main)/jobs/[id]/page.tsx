@@ -14,6 +14,7 @@ import {
     FaPen,
 } from 'react-icons/fa6';
 
+import { ApplyDialog } from '@/components/apply_dialog';
 import { CoverLetterDialog } from '@/components/cover_letter_dialog';
 import { SaveJobButton } from '@/components/save_job_button';
 import { toaster } from '@/components/ui/toaster';
@@ -64,11 +65,12 @@ export default function JobDetailPage({ params, searchParams }: PageProps<'/jobs
         ),
     ).toString();
     const backHref = query ? `/jobs?${query}` : '/jobs';
-    async function handleApply() {
+    /** Submits the application with the chosen resume. True when the dialog can close. */
+    async function handleApply(resumeId: string) {
         setApplying(true);
 
         try {
-            const { error } = await applyToJob(createClientSupabase(), id);
+            const { error } = await applyToJob(createClientSupabase(), id, resumeId);
 
             if (error) {
                 if ('code' in error && error.code === '23505') {
@@ -79,7 +81,7 @@ export default function JobDetailPage({ params, searchParams }: PageProps<'/jobs
                         closable: true,
                     });
                     setHasApplied(true);
-                    return;
+                    return true;
                 }
 
                 throw error;
@@ -92,6 +94,7 @@ export default function JobDetailPage({ params, searchParams }: PageProps<'/jobs
                 type: 'success',
                 closable: true,
             });
+            return true;
         } catch (error) {
             console.error(
                 'Application error details:',
@@ -103,6 +106,7 @@ export default function JobDetailPage({ params, searchParams }: PageProps<'/jobs
                 type: 'error',
                 closable: true,
             });
+            return false;
         } finally {
             setApplying(false);
         }
@@ -252,10 +256,10 @@ export default function JobDetailPage({ params, searchParams }: PageProps<'/jobs
                                 </Link>
                             )
                         ) : (
-                            <Button
-                                colorPalette='blue'
-                                onClick={handleApply}
-                                loading={applying}
+                            <ApplyDialog
+                                jobTitle={job.title}
+                                onApply={handleApply}
+                                applying={applying}
                                 disabled={
                                     !appliedChecked ||
                                     applying ||
@@ -263,14 +267,15 @@ export default function JobDetailPage({ params, searchParams }: PageProps<'/jobs
                                     job.status !== 'Open' ||
                                     isPastDeadline(job.application_deadline)
                                 }
-                            >
-                                {hasApplied
-                                    ? 'Applied'
-                                    : job.status !== 'Open' ||
-                                        isPastDeadline(job.application_deadline)
-                                      ? 'Applications closed'
-                                      : 'Apply Now'}
-                            </Button>
+                                label={
+                                    hasApplied
+                                        ? 'Applied'
+                                        : job.status !== 'Open' ||
+                                            isPastDeadline(job.application_deadline)
+                                          ? 'Applications closed'
+                                          : 'Apply Now'
+                                }
+                            />
                         )}
                         {!isRecruiter && <SaveJobButton jobId={job.id} />}
                         {!isRecruiter && <CoverLetterDialog jobId={job.id} jobTitle={job.title} />}

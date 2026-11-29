@@ -7,7 +7,7 @@ Every criterion has an automated test in `App/tests/` (Playwright), which runs o
 
 **Status:** **Pass** = test passes · **Built, not run yet** = feature and test written, waiting for the first CI run · **Not met** = built but behaves differently · **Not built** = feature does not exist yet. Not met and Not built tests are expected failures (`test.fail()`).
 
-**Summary (105 criteria):** 89 Pass · 14 Built, not run yet · 2 Not built. Built, not run yet: US-07, US-11, US-12, US-22 – US-24 and US-26 (they need the notifications from `feature/notification-reminder` and `App/supabase/migrations/20261116000001_notifications_and_deadlines.sql` in the database). Not built: AC-09.2, AC-10.2.
+**Summary (105 criteria):** 91 Pass · 12 Built, not run yet · 2 Not built. Built, not run yet: US-07, US-11, US-12, US-22 – US-24 (they need the notifications from `feature/notification-reminder` and `App/supabase/migrations/20261116000001_notifications_and_deadlines.sql` in the database). Not built: AC-09.2, AC-10.2.
 
 ## Running the tests
 
@@ -260,8 +260,8 @@ npx playwright show-report
 
 | ID | Criterion | Status | Test |
 |---|---|---|---|
-| AC-26.1 | Jobs page recommends postings for the Worker | Built, not run yet | `ai-suggestions.spec.ts` |
-| AC-26.2 | Each recommendation says why it matches the Worker | Built, not run yet (needs `GEMINI_API_KEY`, skipped without it) | `ai-suggestions.spec.ts` |
+| AC-26.1 | Jobs page recommends postings for the Worker | Pass | `ai-suggestions.spec.ts` |
+| AC-26.2 | Each recommendation says why it matches the Worker | Pass (needs `GEMINI_API_KEY`, skipped without it) | `ai-suggestions.spec.ts` |
 
 ## Open issues
 

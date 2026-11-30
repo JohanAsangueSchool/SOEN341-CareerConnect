@@ -34,7 +34,7 @@ test('AC-01.3 the avatar falls back to the user initials', async ({ page }) => {
     // Scoped to the page's own <main>: the header avatar shows the same
     // initials on every page and would otherwise satisfy the check.
     const initials = `${worker.firstName[0]}${worker.lastName[0]}`;
-    await expect(page.locator('main main').getByText(initials, { exact: true })).toBeVisible();
+    await expect(page.getByRole('main').getByText(initials, { exact: true })).toBeVisible();
 });
 
 test('AC-01.4 the avatar menu shows the full name', async ({ page }) => {
@@ -60,7 +60,7 @@ test('AC-01.5 an edited profile field is saved', async ({ page }) => {
         await expect(page.getByText('Account updated.')).toBeVisible();
 
         await page.reload();
-        await expect(page.locator('main main').getByText(changed, { exact: true })).toBeVisible();
+        await expect(page.getByRole('main').getByText(changed, { exact: true })).toBeVisible();
     } finally {
         await page.goto('/account');
         await page.getByRole('button', { name: 'Edit Account' }).click();
@@ -78,7 +78,7 @@ const PNG = Buffer.from(
 
 test('AC-01.6 a user can change their avatar picture', async ({ page }) => {
     await page.goto('/account');
-    const picture = page.locator('main main').getByRole('img', { name: 'Profile picture' });
+    const picture = page.getByRole('main').getByRole('img', { name: 'Profile picture' });
 
     try {
         await expect(page.getByRole('button', { name: 'Change picture' })).toBeVisible();

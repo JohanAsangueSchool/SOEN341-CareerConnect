@@ -87,3 +87,23 @@ export function filterPostings<T extends { status: string }>(jobs: T[], view: Po
 
     return jobs.filter((job) => (job.status === 'Archived') === (view === 'archived'));
 }
+
+// Open postings whose last day to apply is from `today` to `days` days later, soonest first.
+// `today` and deadlines are `YYYY-MM-DD`.
+export function closingSoon<T extends { status: string; application_deadline: string | null }>(
+    jobs: T[],
+    today: string,
+    days = 7,
+) {
+    const until = new Date(Date.parse(today) + days * DAY_MS).toISOString().slice(0, 10);
+
+    return jobs
+        .filter(
+            (job) =>
+                job.status === 'Open' &&
+                !!job.application_deadline &&
+                job.application_deadline >= today &&
+                job.application_deadline <= until,
+        )
+        .sort((a, b) => a.application_deadline!.localeCompare(b.application_deadline!));
+}

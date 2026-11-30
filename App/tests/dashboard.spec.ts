@@ -30,7 +30,8 @@ async function openPage(browser: Browser, storageState: string): Promise<Page> {
 }
 
 async function openDashboard(page: Page) {
-    await page.goto('/dashboard');
+    // The dashboard is the Recruiter's home page
+    await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
 }
 
@@ -125,6 +126,15 @@ test('AC-17.2 each posting shows how many applications it received', async ({ pa
 
     await expect(postingCard(page)).toContainText('1 application');
     await expect(postingCard(page)).toContainText('1 Applied');
+});
+
+test('AC-17.1 the old dashboard address opens the Recruiter home page', async ({ page }) => {
+    await page.goto('/dashboard');
+
+    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Applicant pipeline' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Applications received' })).toBeVisible();
 });
 
 test('AC-17.3 a Worker cannot open the dashboard', async ({ browser }) => {

@@ -75,7 +75,7 @@ async function setJobStatus(job_id: string, status: JobStatusEnumType) {
     if (!data || data.length === 0) throw new Error('Job posting not found.');
 
     revalidatePath('/jobs', 'layout');
-    revalidatePath('/dashboard');
+    revalidatePath('/');
 }
 
 // Hides a posting from Workers and moves it out of the recruiter's active list

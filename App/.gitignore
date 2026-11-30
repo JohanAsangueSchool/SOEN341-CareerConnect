@@ -16,7 +16,7 @@
 /playwright-report
 /blob-report
 /playwright/.cache
-tests/.auth
+tests/e2e/.auth
 
 # next.js
 /.next/

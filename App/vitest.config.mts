@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-// Unit tests only; the browser acceptance tests in tests/*.spec.ts run on Playwright
+// Unit tests only; the browser acceptance tests in tests/e2e run on Playwright
 export default defineConfig({
     resolve: {
         alias: {

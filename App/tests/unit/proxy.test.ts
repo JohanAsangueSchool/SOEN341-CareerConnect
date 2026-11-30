@@ -54,6 +54,10 @@ const cookieStore = vi.hoisted(() => ({
 }));
 vi.mock('next/headers', () => ({ cookies: async () => cookieStore }));
 
+// A real client opens a realtime socket, which older Node versions lack
+const supabaseJs = vi.hoisted(() => ({ createClient: vi.fn(() => ({ kind: 'admin' })) }));
+vi.mock('@supabase/supabase-js', () => supabaseJs);
+
 const { updateSession } = await import('@/lib/supabase/proxy');
 const { proxy, config } = await import('@/proxy');
 
@@ -228,9 +232,11 @@ describe('client factories', () => {
     it('the admin client uses the secret key and keeps no session', async () => {
         const { createAdminSupabase } = await import('@/lib/supabase/admin');
 
-        const admin = createAdminSupabase();
-
-        expect(admin.auth).toBeDefined();
-        expect(typeof admin.from).toBe('function');
+        expect(createAdminSupabase()).toEqual({ kind: 'admin' });
+        expect(supabaseJs.createClient).toHaveBeenCalledWith(
+            'https://project.supabase.test',
+            'secret',
+            { auth: { autoRefreshToken: false, persistSession: false } },
+        );
     });
 });

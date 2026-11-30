@@ -113,7 +113,7 @@ export default function JobsEditPage() {
             {isLoading ? (
                 <Spinner size='xl' className='self-center' />
             ) : (
-                <form onSubmit={onSubmit} className='flex flex-col gap-8'>
+                <form method='post' onSubmit={onSubmit} className='flex flex-col gap-8'>
                     <Fieldset.Root size='lg'>
                         <Fieldset.Legend textStyle='3xl'>
                             {isEditing ? 'Edit Job Posting' : 'New Job Posting'}

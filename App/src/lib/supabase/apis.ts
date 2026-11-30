@@ -114,8 +114,12 @@ export async function getRecruiterJob(client: SupabaseClient, id: string) {
     return { data, error, status };
 }
 
-// The resume is stored on the application, so the recruiter reads the version that was sent
+// Applying sends one of the Worker's resumes, which the recruiter can then read
 export async function applyToJob(client: SupabaseClient, jobId: string, resumeId: string) {
+    if (!resumeId) {
+        return { data: null, error: new Error('Choose a resume to apply.'), status: 400 };
+    }
+
     const { data: claimsData, error: claimsError } = await client.auth.getClaims();
 
     const userId = claimsData?.claims?.sub;
@@ -219,7 +223,7 @@ export async function getRecruiterApplications(
     // The inner join drops applications whose job belongs to another recruiter
     let query = client
         .from('applications')
-        .select(`id, job_id, user_id, status, applied_at, jobs!inner (title, company)`)
+        .select(`id, job_id, user_id, resume_id, status, applied_at, jobs!inner (title, company)`)
         .eq('jobs.recruiter_id', claims?.data?.claims.sub)
         .order('applied_at', { ascending: filters.sort === 'oldest' });
 
@@ -248,8 +252,48 @@ export async function getRecruiterApplications(
     };
 }
 
-// One application to the current recruiter's postings, with the applicant's profile and the
-// resume they submitted. A missing resume is not an error: older applications carry none.
+// The resume sent with an application. Row security lets the Worker who applied
+// and the recruiter who owns the posting read it; anyone else gets no row.
+export async function getApplicationResume(client: SupabaseClient, applicationId: string) {
+    const {
+        data: application,
+        error,
+        status,
+    } = await client
+        .from('applications')
+        .select(`id, user_id, resume_id, applied_at, jobs!inner (title, company)`)
+        .eq('id', applicationId)
+        .maybeSingle();
+
+    if (error || !application?.resume_id) return { data: null, error, status };
+
+    const [{ data: resume, error: resumeError, status: resumeStatus }, { data: applicant }] =
+        await Promise.all([
+            client
+                .from('resumes')
+                .select(
+                    `title, summary, education, experience, skills, projects, file_path, file_name`,
+                )
+                .eq('id', application.resume_id)
+                .maybeSingle(),
+            client
+                .from('profiles')
+                .select(`first_name, last_name, email, phone`)
+                .eq('id', application.user_id)
+                .maybeSingle(),
+        ]);
+
+    if (resumeError || !resume) return { data: null, error: resumeError, status: resumeStatus };
+
+    return {
+        data: { ...application, resume, applicant: applicant ?? null },
+        error: null,
+        status: resumeStatus,
+    };
+}
+
+// One application to the current recruiter's postings, with the applicant's profile.
+// The resume sent with it has its own page (getApplicationResume).
 export async function getRecruiterApplication(client: SupabaseClient, id: string) {
     const claims = await client.auth.getClaims();
 
@@ -263,32 +307,13 @@ export async function getRecruiterApplication(client: SupabaseClient, id: string
 
     if (error || !data) return { data: null, error, status };
 
-    const [profileResult, resumeResult] = await Promise.all([
-        client
-            .from('profiles')
-            .select(`first_name, last_name, email, phone, postal_code, avatar_url`)
-            .eq('id', data.user_id)
-            .maybeSingle(),
-        data.resume_id
-            ? client
-                  .from('resumes')
-                  .select(
-                      `id, title, summary, education, experience, skills, projects, file_path, file_name, updated_at`,
-                  )
-                  .eq('id', data.resume_id)
-                  .maybeSingle()
-            : Promise.resolve({ data: null, error: null }),
-    ]);
+    const { data: applicant } = await client
+        .from('profiles')
+        .select(`first_name, last_name, email, phone, postal_code, avatar_url`)
+        .eq('id', data.user_id)
+        .maybeSingle();
 
-    return {
-        data: {
-            ...data,
-            applicant: profileResult.data ?? null,
-            resume: resumeResult.data ?? null,
-        },
-        error: null,
-        status,
-    };
+    return { data: { ...data, applicant: applicant ?? null }, error: null, status };
 }
 
 // Saved jobs: row security only returns the current Worker's own rows

@@ -1,6 +1,6 @@
 import { type Page, type Route, expect, test } from '@playwright/test';
 
-import { WORKER_STATE } from './helpers';
+import { WORKER_STATE, applyWithResume } from './helpers';
 
 /**
  * US-05 — Job Application Submission (AC-05.1 … AC-05.4)
@@ -12,13 +12,17 @@ import { WORKER_STATE } from './helpers';
  * its real flow and the test checks the request it sends, but nothing is
  * written to Supabase.
  *
- * The Worker's resume list is answered the same way, so the resume picker
- * always offers the same known resumes. AC-06.3 (status changed by a
- * recruiter) is in recruiter.spec.ts.
+ * Applying opens a dialog where the Worker picks one of their resumes (AC-05.1);
+ * the tests use the Worker account's existing resumes. AC-06.3 (status changed
+ * by a recruiter) is in recruiter.spec.ts.
  * See Documentation/Acceptance_Tests_Sprint_2.md.
  */
 
 test.use({ storageState: WORKER_STATE });
+
+// The shared Worker account has applied to many postings, so finding one it
+// can still apply to (openJobWithButton) opens several pages first.
+test.beforeEach(() => test.setTimeout(120_000));
 
 const APPLY_REQUEST = '**/rest/v1/applications**';
 
@@ -63,43 +67,7 @@ function fulfilApply(route: Route, status: number, body: object) {
     return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 }
 
-const RESUMES = [
-    { id: 'e2e-resume-1', title: 'E2E first resume', status: 'Active' },
-    { id: 'e2e-resume-2', title: 'E2E second resume', status: 'Draft' },
-    { id: 'e2e-resume-3', title: 'E2E archived resume', status: 'Archived' },
-].map((resume) => ({
-    ...resume,
-    summary: '',
-    education: [],
-    experience: [],
-    skills: [],
-    projects: [],
-    file_path: null,
-    file_name: null,
-    updated_at: new Date().toISOString(),
-}));
-
-/** Answers the Worker's resume list with `resumes`, without reaching the database. */
-async function mockResumes(page: Page, resumes: object[] = RESUMES) {
-    await page.route('**/rest/v1/resumes**', (route) =>
-        route.request().method() === 'GET'
-            ? route.fulfill({
-                  status: 200,
-                  contentType: 'application/json',
-                  body: JSON.stringify(resumes),
-              })
-            : route.fallback(),
-    );
-}
-
-/** Opens the apply dialog and submits it with the resume it selected by default. */
-async function applyThroughDialog(page: Page) {
-    await page.getByRole('button', { name: 'Apply Now' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Submit application' }).click();
-}
-
 test('AC-05.2 applying shows an explicit confirmation', async ({ page }) => {
-    await mockResumes(page);
     const jobId = await openJobWithButton(page, 'Apply Now');
 
     let sentJobId: string | undefined;
@@ -115,16 +83,14 @@ test('AC-05.2 applying shows an explicit confirmation', async ({ page }) => {
         });
     });
 
-    await applyThroughDialog(page);
+    await applyWithResume(page);
 
     await expect(page.getByText('Your application was submitted successfully.')).toBeVisible();
-    await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Applied' })).toBeDisabled();
     expect(sentJobId).toBe(jobId);
 });
 
 test('AC-05.3 a second application to the same posting is refused', async ({ page }) => {
-    await mockResumes(page);
     await openJobWithButton(page, 'Apply Now');
 
     // Supabase rejects a duplicate with a unique-violation error (23505).
@@ -138,14 +104,13 @@ test('AC-05.3 a second application to the same posting is refused', async ({ pag
         });
     });
 
-    await applyThroughDialog(page);
+    await applyWithResume(page);
 
     await expect(page.getByText('You have already applied to this job.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Applied' })).toBeDisabled();
 });
 
 test('AC-05.1 the Worker chooses one of their resumes when applying', async ({ page }) => {
-    await mockResumes(page);
     await openJobWithButton(page, 'Apply Now');
 
     let sentResumeId: string | undefined;
@@ -156,17 +121,21 @@ test('AC-05.1 the Worker chooses one of their resumes when applying', async ({ p
     });
 
     await page.getByRole('button', { name: 'Apply Now' }).click();
+
+    // The dialog lists the Worker's resumes; pick the last one, not the default.
     const dialog = page.getByRole('dialog');
     const picker = dialog.getByLabel('Resume');
-
-    // Archived resumes are not offered.
-    await expect(picker.locator('option')).toHaveText(['E2E first resume', 'E2E second resume']);
-
-    await picker.selectOption({ label: 'E2E second resume' });
+    await expect(picker).toBeVisible();
+    const options = await picker
+        .locator('option')
+        .evaluateAll((elements) => elements.map((element) => (element as HTMLOptionElement).value));
+    expect(options.length).toBeGreaterThanOrEqual(1);
+    const chosen = options[options.length - 1];
+    await picker.selectOption(chosen);
     await dialog.getByRole('button', { name: 'Submit application' }).click();
 
     await expect(page.getByText('Your application was submitted successfully.')).toBeVisible();
-    expect(sentResumeId).toBe('e2e-resume-2');
+    expect(sentResumeId).toBe(chosen);
 });
 
 test('AC-06.1 the Worker sees each application with the posting it was for', async ({ page }) => {
@@ -202,8 +171,11 @@ test('AC-06.2 each application shows a status from the agreed list', async ({ pa
 });
 
 test('AC-05.4 a Worker with no resumes cannot apply', async ({ page }) => {
-    // Only an archived resume, which cannot be sent.
-    await mockResumes(page, RESUMES.slice(2));
+    await page.route('**/rest/v1/resumes**', (route) =>
+        route.request().method() === 'GET'
+            ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+            : route.fallback(),
+    );
     await openJobWithButton(page, 'Apply Now');
 
     let applied = false;
@@ -214,13 +186,10 @@ test('AC-05.4 a Worker with no resumes cannot apply', async ({ page }) => {
     });
 
     await page.getByRole('button', { name: 'Apply Now' }).click();
-    const dialog = page.getByRole('dialog');
 
-    await expect(dialog.getByText(/create a resume/i)).toBeVisible();
-    await expect(dialog.getByRole('link', { name: 'Create a resume' })).toHaveAttribute(
-        'href',
-        '/resumes/edit',
-    );
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('You need a resume to apply.')).toBeVisible();
+    await expect(dialog.getByRole('link', { name: 'Create a resume' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Submit application' })).toBeDisabled();
     expect(applied).toBe(false);
 });

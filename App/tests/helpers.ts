@@ -50,9 +50,27 @@ export const recruiter = {
     },
 };
 
+/**
+ * Waits until React has hydrated the page's form. Before that, clicking submit
+ * makes the browser send the form natively instead of running the page's
+ * handler, so the test would wait for a redirect that never comes. React tags
+ * the DOM nodes it hydrates with `__reactFiber…` keys.
+ */
+export async function waitForHydration(page: Page, selector = 'form') {
+    await page.waitForFunction(
+        (sel) => {
+            const element = document.querySelector(sel);
+            return !!element && Object.keys(element).some((key) => key.startsWith('__reactFiber'));
+        },
+        selector,
+        { timeout: 20_000 },
+    );
+}
+
 /** Signs in through the real form and waits for the redirect to the home page. */
 export async function signIn(page: Page, email: string, password: string) {
     await page.goto('/signin');
+    await waitForHydration(page);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Login' }).click();
@@ -128,6 +146,18 @@ export function workerApplicationCard(page: Page): Locator {
         .first();
 }
 
+/**
+ * Applies to the open job page: Apply Now opens a dialog where the Worker picks
+ * a resume (US-05); this submits with the resume it preselects. The Worker
+ * account must have at least one non-archived resume.
+ */
+export async function applyWithResume(page: Page) {
+    await page.getByRole('button', { name: 'Apply Now' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('Resume')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Submit application' }).click();
+}
+
 /** A title that is unique per run and identifiable as test data. */
 export function uniqueTitle(label: string): string {
     return `[E2E] ${label} ${Date.now()}`;
@@ -136,40 +166,9 @@ export function uniqueTitle(label: string): string {
 /** Creates a resume with just a title and returns to the list page. */
 export async function createResume(page: Page, title: string) {
     await page.goto('/resumes/edit');
+    await waitForHydration(page);
     await page.getByLabel('Title').fill(title);
     await page.getByRole('button', { name: 'Create Resume' }).click();
     await expect(page).toHaveURL('/resumes');
     await expect(resumeCard(page, title)).toBeVisible();
-}
-
-/**
- * The resume the shared Worker sends with real applications. A resume that was
- * sent cannot be deleted, so one fixed title is reused instead of a new
- * resume on every run.
- */
-export const APPLICATION_RESUME_TITLE = '[E2E] Application resume';
-
-/** Makes sure the Worker has the resume used for real applications. */
-export async function ensureApplicationResume(page: Page) {
-    await page.goto('/resumes');
-    // Wait for the list to load: either a resume card or the empty state.
-    await expect(
-        page.getByRole('link', { name: 'Edit' }).first().or(page.getByText('No resumes yet')),
-    ).toBeVisible();
-
-    if ((await resumeCard(page, APPLICATION_RESUME_TITLE).count()) === 0) {
-        await createResume(page, APPLICATION_RESUME_TITLE);
-    }
-}
-
-/**
- * Applies to the posting open on the page with the application resume, for
- * real. Call ensureApplicationResume first.
- */
-export async function applyWithResume(page: Page) {
-    // Apply Now is enabled once the page has checked the Worker has not applied yet.
-    await page.getByRole('button', { name: 'Apply Now' }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Resume').selectOption({ label: APPLICATION_RESUME_TITLE });
-    await dialog.getByRole('button', { name: 'Submit application' }).click();
 }

@@ -70,9 +70,10 @@ export default function MainLayout({ children }: LayoutProps<'/'>) {
     ) : (
         <UserProfileProvider userProfile={userProfile} setUserProfile={setUserProfile}>
             <MainLayoutHeader supabase={supabase} userProfile={userProfile} />
-            <main className='flex h-full max-h-full min-h-80 flex-1 flex-col overflow-auto'>
+            {/* Each page renders its own <main>, so this wrapper is a div to keep one main landmark */}
+            <div className='flex h-full max-h-full min-h-80 flex-1 flex-col overflow-auto'>
                 {children}
-            </main>
+            </div>
         </UserProfileProvider>
     );
 }
@@ -111,28 +112,29 @@ function MainLayoutHeader({
         <header className='flex w-full items-center gap-2 border-b p-2'>
             {/* The selected tab follows the URL. navigate={null} stops Tabs from
                 clicking the newly selected tab's link whenever that changes, which
-                sent e.g. /dashboard -> /jobs/edit on to /jobs. The links navigate. */}
+                sent e.g. / -> /jobs/edit on to /jobs. The links navigate. */}
             <Tabs.Root
                 variant='subtle'
                 value={pathname.split('/').slice(0, 2).join('/')}
                 navigate={null}
             >
                 <Tabs.List>
+                    {/* A Recruiter's home is their dashboard */}
                     <Tabs.Trigger value='/' asChild>
                         <Link unstyled href='/'>
-                            <FaHouse />
-                            Home
+                            {userProfile.account_type === 'Recruiter' ? (
+                                <>
+                                    <FaGaugeHigh />
+                                    Dashboard
+                                </>
+                            ) : (
+                                <>
+                                    <FaHouse />
+                                    Home
+                                </>
+                            )}
                         </Link>
                     </Tabs.Trigger>
-
-                    {userProfile.account_type === 'Recruiter' && (
-                        <Tabs.Trigger value='/dashboard' asChild>
-                            <Link unstyled href='/dashboard'>
-                                <FaGaugeHigh />
-                                Dashboard
-                            </Link>
-                        </Tabs.Trigger>
-                    )}
 
                     <Tabs.Trigger value='/jobs' asChild>
                         <Link unstyled href='/jobs'>

@@ -9,8 +9,9 @@ import { RECRUITER_STATE, WORKER_STATE, uniqueTitle, worker } from './helpers';
  * These change shared data, so each test puts it back when it finishes: the
  * posting test closes the posting it created (closed postings are hidden from
  * Workers), and the status test restores the application's original status.
- * AC-08.4 (applicant's resume) is in dashboard.spec.ts, which owns an
- * application sent with a known resume.
+ * AC-08.4 needs at least one application to the Recruiter's postings that
+ * was sent with a resume (applications from before resumes were required have
+ * none).
  * See Documentation/Acceptance_Tests_Sprint_2.md.
  */
 
@@ -156,4 +157,17 @@ test('AC-06.3 a status changed by the Recruiter shows for the Worker', async ({
         await expect(page.getByText(`Application marked as ${original}.`)).toBeVisible();
         await seeker.context().close();
     }
+});
+
+test('AC-08.4 a Recruiter can open the resume attached to an application', async ({ page }) => {
+    await page.goto('/applications');
+
+    const viewResume = page.getByRole('link', { name: 'View resume' }).first();
+    await expect(viewResume).toBeVisible();
+    await viewResume.click();
+
+    await expect(page).toHaveURL(/\/applications\/[^/]+\/resume$/);
+    await expect(page.getByText(/^Submitted for /)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByText('Resume not available')).toHaveCount(0);
 });

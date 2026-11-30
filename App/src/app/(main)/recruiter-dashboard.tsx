@@ -2,6 +2,7 @@
 
 import {
     Badge,
+    Box,
     Button,
     Card,
     EmptyState,
@@ -23,6 +24,7 @@ import {
     FaCalendar,
     FaChevronDown,
     FaChevronUp,
+    FaClipboardCheck,
     FaEnvelope,
     FaLocationDot,
     FaPen,
@@ -32,7 +34,9 @@ import {
     FaUsers,
 } from 'react-icons/fa6';
 
+import { ActivityChartCard } from '@/components/activity_chart_card';
 import { ApplicantLinks } from '@/components/applicant_links';
+import { StatusBreakdownCard } from '@/components/status_breakdown_card';
 import { toaster } from '@/components/ui/toaster';
 import { getRecruiterApplications, getRecruiterJobs } from '@/lib/supabase/apis';
 import { createClientSupabase } from '@/lib/supabase/client';
@@ -42,6 +46,7 @@ import {
     DateRangeValues,
     PostingView,
     PostingViewValues,
+    closingSoon,
     countByStatus,
     dateRangeLabels,
     filterApplications,
@@ -55,10 +60,11 @@ import {
     JobStatusEnumType,
 } from '@/utils/enums';
 import { validRequestStatus } from '@/utils/function';
-import { jobStatusColorPalette, jobTypeColorPalette } from '@/utils/jobs';
+import { daysUntil, summarizeApplications } from '@/utils/home';
+import { formatDeadline, jobStatusColorPalette, jobTypeColorPalette, today } from '@/utils/jobs';
 
-import { updateApplicationStatus } from '../applications/actions';
-import { archiveJob, postJob, restoreJob } from '../jobs/edit/actions';
+import { updateApplicationStatus } from './applications/actions';
+import { archiveJob, postJob, restoreJob } from './jobs/edit/actions';
 
 type DashboardJob = {
     id: string;
@@ -67,6 +73,7 @@ type DashboardJob = {
     location: string;
     job_type: string;
     status: JobStatusEnumType;
+    application_deadline: string | null;
     created_at: string;
 };
 
@@ -76,6 +83,7 @@ type DashboardApplication = {
     user_id: string;
     status: ApplicationStatusEnumType;
     applied_at: string;
+    jobs: { title: string; company: string } | null;
     applicant: {
         first_name: string;
         last_name: string;
@@ -84,7 +92,8 @@ type DashboardApplication = {
     } | null;
 };
 
-export default function DashboardPage() {
+/** The Recruiter's home: postings, the applications they receive, and analytics (US-17 … US-19). */
+export function RecruiterDashboard() {
     const [jobs, setJobs] = useState<DashboardJob[]>();
     const [applications, setApplications] = useState<DashboardApplication[]>();
     const [view, setView] = useState<PostingView>('active');
@@ -151,7 +160,7 @@ export default function DashboardPage() {
     const shownJobs = filterPostings(jobs ?? [], view);
 
     return (
-        <main className='m-12 flex w-full max-w-3xl flex-col gap-6 self-center'>
+        <main className='m-8 flex w-full max-w-4xl flex-col gap-6 self-center'>
             <HStack justify='space-between' align='center' wrap='wrap' gap={3}>
                 <div>
                     <Heading as='h1' textStyle='3xl'>
@@ -174,6 +183,29 @@ export default function DashboardPage() {
             ) : (
                 <>
                     <DashboardStats jobs={jobs} applications={applications} />
+
+                    <StatusBreakdownCard
+                        title='Applicant pipeline'
+                        description={`Where the ${applications.length} ${applications.length === 1 ? 'application' : 'applications'} to your postings stand`}
+                        emptyText='Applications to your postings will be tracked here.'
+                        counts={countByStatus(applications)}
+                        total={applications.length}
+                    />
+
+                    <ActivityChartCard
+                        applications={applications}
+                        title='Applications received'
+                        description='Applications received over the last 30 days'
+                    />
+
+                    <div className='grid gap-4 md:grid-cols-2'>
+                        <RecentApplicationsCard applications={applications.slice(0, 4)} />
+                        <ClosingSoonCard jobs={jobs} applicationsByJob={applicationsByJob} />
+                    </div>
+
+                    <Heading as='h2' textStyle='xl'>
+                        Your postings
+                    </Heading>
 
                     <NativeSelect.Root width='3xs'>
                         <NativeSelect.Field
@@ -235,10 +267,26 @@ function DashboardStats({
     applications: DashboardApplication[];
 }) {
     const stats = [
-        { label: 'Active postings', value: filterPostings(jobs, 'active').length },
-        { label: 'Open postings', value: jobs.filter((job) => job.status === 'Open').length },
-        { label: 'Applications', value: applications.length },
-        { label: 'Awaiting review', value: countByStatus(applications)['Applied'] ?? 0 },
+        {
+            label: 'Active postings',
+            value: filterPostings(jobs, 'active').length,
+            help: `${jobs.filter((job) => job.status === 'Draft').length} drafts`,
+        },
+        {
+            label: 'Open postings',
+            value: jobs.filter((job) => job.status === 'Open').length,
+            help: 'Accepting applications',
+        },
+        {
+            label: 'Applications',
+            value: applications.length,
+            help: `${summarizeApplications(applications).lastWeek} in the past 7 days`,
+        },
+        {
+            label: 'Awaiting review',
+            value: countByStatus(applications)['Applied'] ?? 0,
+            help: 'Not yet reviewed',
+        },
     ];
 
     return (
@@ -249,11 +297,128 @@ function DashboardStats({
                         <Stat.Root>
                             <Stat.Label>{stat.label}</Stat.Label>
                             <Stat.ValueText>{stat.value}</Stat.ValueText>
+                            <Stat.HelpText>{stat.help}</Stat.HelpText>
                         </Stat.Root>
                     </Card.Body>
                 </Card.Root>
             ))}
         </div>
+    );
+}
+
+function RecentApplicationsCard({ applications }: { applications: DashboardApplication[] }) {
+    return (
+        <Card.Root size='sm'>
+            <Card.Header>
+                <Heading as='h2' textStyle='lg'>
+                    Recent applications
+                </Heading>
+            </Card.Header>
+            <Card.Body>
+                {applications.length === 0 ? (
+                    <Text color='fg.muted' textStyle='sm'>
+                        No one has applied to your postings yet.
+                    </Text>
+                ) : (
+                    <VStack gap={3} align='stretch'>
+                        {applications.map((application) => (
+                            <HStack key={application.id} justify='space-between' gap={3}>
+                                <Box minWidth={0}>
+                                    <Text fontWeight='medium' lineClamp={1}>
+                                        {application.applicant
+                                            ? `${application.applicant.first_name} ${application.applicant.last_name}`
+                                            : 'Unknown applicant'}
+                                    </Text>
+                                    <Text textStyle='xs' color='fg.muted' lineClamp={1}>
+                                        <Link href={`/jobs/${application.job_id}`}>
+                                            {application.jobs?.title ?? 'Unknown job'}
+                                        </Link>{' '}
+                                        · {new Date(application.applied_at).toLocaleDateString()}
+                                    </Text>
+                                </Box>
+                                <Badge
+                                    flexShrink={0}
+                                    colorPalette={
+                                        applicationStatusColorPalette[application.status] ?? 'gray'
+                                    }
+                                >
+                                    {application.status}
+                                </Badge>
+                            </HStack>
+                        ))}
+                    </VStack>
+                )}
+            </Card.Body>
+            <Card.Footer>
+                <Link href='/applications'>
+                    <Button variant='outline' size='sm'>
+                        <FaClipboardCheck />
+                        All applications
+                        <FaArrowRight />
+                    </Button>
+                </Link>
+            </Card.Footer>
+        </Card.Root>
+    );
+}
+
+// Reminds the Recruiter of Open postings whose application deadline is within the next week
+function ClosingSoonCard({
+    jobs,
+    applicationsByJob,
+}: {
+    jobs: DashboardJob[];
+    applicationsByJob: Map<string, DashboardApplication[]>;
+}) {
+    const todayDate = today();
+    const closing = closingSoon(jobs, todayDate).slice(0, 4);
+
+    return (
+        <Card.Root size='sm'>
+            <Card.Header>
+                <Heading as='h2' textStyle='lg'>
+                    Postings closing soon
+                </Heading>
+            </Card.Header>
+            <Card.Body>
+                {closing.length === 0 ? (
+                    <Text color='fg.muted' textStyle='sm'>
+                        None of your open postings close in the next 7 days.
+                    </Text>
+                ) : (
+                    <VStack gap={3} align='stretch'>
+                        {closing.map((job) => {
+                            const deadline = job.application_deadline!;
+                            const days = daysUntil(deadline, todayDate);
+                            const count = applicationsByJob.get(job.id)?.length ?? 0;
+
+                            return (
+                                <HStack key={job.id} justify='space-between' gap={3}>
+                                    <Box minWidth={0}>
+                                        <Link href={`/jobs/${job.id}`}>
+                                            <Text fontWeight='medium' lineClamp={1}>
+                                                {job.title}
+                                            </Text>
+                                        </Link>
+                                        <Text textStyle='xs' color='fg.muted' lineClamp={1}>
+                                            {count} {count === 1 ? 'application' : 'applications'}
+                                        </Text>
+                                    </Box>
+                                    <HStack gap={1} flexShrink={0} textStyle='sm' color='fg.muted'>
+                                        <FaCalendar />
+                                        {days === 0
+                                            ? 'Today'
+                                            : days === 1
+                                              ? 'Tomorrow'
+                                              : formatDeadline(deadline)}
+                                    </HStack>
+                                </HStack>
+                            );
+                        })}
+                    </VStack>
+                )}
+            </Card.Body>
+        </Card.Root>
     );
 }
 

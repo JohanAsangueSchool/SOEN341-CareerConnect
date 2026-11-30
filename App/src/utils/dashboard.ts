@@ -88,6 +88,26 @@ export function filterPostings<T extends { status: string }>(jobs: T[], view: Po
     return jobs.filter((job) => (job.status === 'Archived') === (view === 'archived'));
 }
 
+// Open postings whose last day to apply is from `today` to `days` days later, soonest first.
+// `today` and deadlines are `YYYY-MM-DD`.
+export function closingSoon<T extends { status: string; application_deadline: string | null }>(
+    jobs: T[],
+    today: string,
+    days = 7,
+) {
+    const until = new Date(Date.parse(today) + days * DAY_MS).toISOString().slice(0, 10);
+
+    return jobs
+        .filter(
+            (job) =>
+                job.status === 'Open' &&
+                !!job.application_deadline &&
+                job.application_deadline >= today &&
+                job.application_deadline <= until,
+        )
+        .sort((a, b) => a.application_deadline!.localeCompare(b.application_deadline!));
+}
+
 type ApplicantName = { first_name: string; last_name: string } | null | undefined;
 
 // The applicant's full name, or a placeholder when their profile could not be read
@@ -98,37 +118,4 @@ export function applicantName(applicant: ApplicantName) {
         .join(' ');
 
     return name || 'Unknown applicant';
-}
-
-// Resume months are stored as dates at midnight UTC, so they are read back in UTC
-const monthFormat = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-});
-
-function formatMonth(value: string | null | undefined) {
-    if (!value) return '';
-    const time = Date.parse(value);
-    return Number.isNaN(time) ? '' : monthFormat.format(time);
-}
-
-// "Jan 2024 – Jun 2025", or "Jan 2024 – Present" when the entry has no end month
-export function formatMonthRange(start: string | null | undefined, end?: string | null) {
-    const from = formatMonth(start);
-    if (!from) return '';
-
-    return `${from} – ${formatMonth(end) || 'Present'}`;
-}
-
-// Links typed by a Worker are only rendered when they are web addresses, never `javascript:` and the like
-export function safeWebUrl(value: string | null | undefined) {
-    if (!value) return null;
-
-    try {
-        const url = new URL(value);
-        return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
-    } catch {
-        return null;
-    }
 }

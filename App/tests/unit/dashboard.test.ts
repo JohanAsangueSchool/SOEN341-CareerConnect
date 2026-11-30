@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
     applicantName,
+    closingSoon,
     countByStatus,
     filterApplications,
     filterPostings,
-    formatMonthRange,
     groupByJob,
-    safeWebUrl,
 } from '@/utils/dashboard';
 
 // A fixed "now" keeps the date range tests independent of when they run
@@ -173,45 +172,31 @@ describe('applicantName', () => {
     });
 });
 
-describe('formatMonthRange', () => {
-    it('formats a start and end month', () => {
-        expect(formatMonthRange('2024-01-01T00:00:00.000Z', '2025-06-01T00:00:00.000Z')).toBe(
-            'Jan 2024 – Jun 2025',
-        );
+describe('closingSoon', () => {
+    const TODAY = '2026-11-30';
+    const jobs = [
+        { id: 'later', status: 'Open', application_deadline: '2026-12-05' },
+        { id: 'today', status: 'Open', application_deadline: '2026-11-30' },
+        { id: 'last-day', status: 'Open', application_deadline: '2026-12-07' },
+        { id: 'too-far', status: 'Open', application_deadline: '2026-12-08' },
+        { id: 'past', status: 'Open', application_deadline: '2026-11-29' },
+        { id: 'closed', status: 'Closed', application_deadline: '2026-12-01' },
+        { id: 'no-deadline', status: 'Open', application_deadline: null },
+    ];
+
+    it('keeps open postings closing within the next 7 days, soonest first', () => {
+        expect(ids(closingSoon(jobs, TODAY))).toEqual(['today', 'later', 'last-day']);
     });
 
-    it('reads months in UTC so they do not shift to the previous month', () => {
-        // Midnight UTC on Jan 1 is still Dec 31 in Montreal
-        expect(formatMonthRange('2024-01-01T00:00:00.000Z', null)).toMatch(/^Jan 2024/);
+    it('uses the number of days it is given', () => {
+        expect(ids(closingSoon(jobs, TODAY, 1))).toEqual(['today']);
     });
 
-    it('shows Present when there is no end month', () => {
-        expect(formatMonthRange('2024-01-01T00:00:00.000Z')).toBe('Jan 2024 – Present');
-        expect(formatMonthRange('2024-01-01T00:00:00.000Z', 'not a date')).toBe(
-            'Jan 2024 – Present',
-        );
+    it('works across a month boundary', () => {
+        expect(ids(closingSoon(jobs, '2026-11-28', 3))).toEqual(['past', 'today']);
     });
 
-    it('returns an empty string without a valid start month', () => {
-        expect(formatMonthRange(undefined)).toBe('');
-        expect(formatMonthRange('not a date', '2025-06-01T00:00:00.000Z')).toBe('');
-    });
-});
-
-describe('safeWebUrl', () => {
-    it.each(['https://github.com/ada/engine', 'http://example.com/'])('keeps %s', (url) => {
-        expect(safeWebUrl(url)).toBe(url);
-    });
-
-    it.each([
-        'javascript:alert(1)',
-        'JAVASCRIPT:alert(1)',
-        'data:text/html,<script>alert(1)</script>',
-        'mailto:ada@example.com',
-        'not a url',
-        '',
-        null,
-    ])('drops %s', (url) => {
-        expect(safeWebUrl(url)).toBeNull();
+    it('returns an empty list for no postings', () => {
+        expect(closingSoon([], TODAY)).toEqual([]);
     });
 });

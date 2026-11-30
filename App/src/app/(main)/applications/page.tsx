@@ -20,6 +20,7 @@ import {
     FaCalendar,
     FaClipboardCheck,
     FaEnvelope,
+    FaFileLines,
     FaPhone,
     FaXmark,
 } from 'react-icons/fa6';
@@ -40,6 +41,7 @@ type RecruiterApplication = {
     id: string;
     job_id: string;
     user_id: string;
+    resume_id: string | null;
     status: ApplicationStatusEnumType;
     applied_at: string;
     jobs: {
@@ -371,6 +373,19 @@ function RecruiterApplicationCard({
                 </NativeSelect.Root>
                 <HStack gap={2} wrap='wrap'>
                     <ApplicantLinks applicationId={application.id} />
+                    {application.resume_id ? (
+                        <Link href={`/applications/${application.id}/resume`}>
+                            <Button variant='outline' size='sm'>
+                                <FaFileLines />
+                                View resume
+                            </Button>
+                        </Link>
+                    ) : (
+                        // Applications from before resumes were required have none
+                        <Text textStyle='xs' color='fg.muted'>
+                            No resume attached
+                        </Text>
+                    )}
                     <Link href={`/jobs/${application.job_id}`}>
                         <Button variant='outline' size='sm'>
                             View job

@@ -1,66 +1,58 @@
 'use client';
 
-import { Button, CloseButton, Dialog, Field, NativeSelect, Portal, Text } from '@chakra-ui/react';
+import {
+    Button,
+    CloseButton,
+    Dialog,
+    Field,
+    NativeSelect,
+    Portal,
+    Spinner,
+    Text,
+} from '@chakra-ui/react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { FaPaperPlane } from 'react-icons/fa6';
 
-import { toaster } from '@/components/ui/toaster';
 import { getUserResumes } from '@/lib/supabase/apis';
 import { createClientSupabase } from '@/lib/supabase/client';
-import { validRequestStatus } from '@/utils/function';
 
-type ResumeOption = { id: string; title: string; status: string };
+type ResumeOption = { id: string; title: string };
 
 /**
- * The Apply button of a posting. It asks the Worker which resume to send, and
- * explains how to create one when they have none, before anything is submitted.
+ * US-05: the Worker picks which of their resumes to send before applying.
+ * `onApply` submits the application and resolves to true when it went through,
+ * which closes the dialog.
  */
 export function ApplyDialog({
+    jobTitle,
     label,
     disabled,
+    applying,
     onApply,
 }: {
+    jobTitle: string;
     label: string;
     disabled: boolean;
-    /** Submits the application; resolves to true once there is nothing left to do here. */
+    applying: boolean;
     onApply: (resumeId: string) => Promise<boolean>;
 }) {
     const [open, setOpen] = useState(false);
     const [resumes, setResumes] = useState<ResumeOption[]>();
     const [resumeId, setResumeId] = useState('');
-    const [submitting, setSubmitting] = useState(false);
 
     async function onOpenChange(isOpen: boolean) {
         setOpen(isOpen);
-        if (!isOpen) return;
+        if (!isOpen || resumes) return;
 
-        // Loaded on every open, so a resume created in another tab shows up
-        setResumes(undefined);
-        const { data, error, status } = await getUserResumes(createClientSupabase());
-
-        if (!validRequestStatus(status) || error || !data) {
-            setOpen(false);
-            toaster.create({
-                title: 'Error',
-                description: 'Failed to load your resumes.',
-                type: 'error',
-                closable: true,
-            });
-            return;
-        }
-
-        const options = data.filter((resume) => resume.status !== 'Archived');
+        const { data } = await getUserResumes(createClientSupabase());
+        const options = (data ?? []).filter((resume) => resume.status !== 'Archived');
         setResumes(options);
         setResumeId(options[0]?.id ?? '');
     }
 
     async function submit() {
-        setSubmitting(true);
-        const done = await onApply(resumeId);
-        setSubmitting(false);
-
-        if (done) setOpen(false);
+        if (await onApply(resumeId)) setOpen(false);
     }
 
     return (
@@ -76,11 +68,13 @@ export function ApplyDialog({
                 <Dialog.Positioner>
                     <Dialog.Content>
                         <Dialog.Header>
-                            <Dialog.Title>Apply to this job</Dialog.Title>
+                            <Dialog.Title>Apply to {jobTitle}</Dialog.Title>
                         </Dialog.Header>
 
-                        <Dialog.Body>
-                            {resumes && resumes.length === 0 ? (
+                        <Dialog.Body className='flex flex-col gap-4'>
+                            {!resumes ? (
+                                <Spinner className='self-center' />
+                            ) : resumes.length === 0 ? (
                                 <Text>
                                     You need a resume to apply.{' '}
                                     <Link href='/resumes/edit' className='underline'>
@@ -89,14 +83,14 @@ export function ApplyDialog({
                                     first, then come back to this posting.
                                 </Text>
                             ) : (
-                                <Field.Root disabled={!resumes || submitting}>
+                                <Field.Root disabled={applying}>
                                     <Field.Label>Resume</Field.Label>
                                     <NativeSelect.Root>
                                         <NativeSelect.Field
                                             value={resumeId}
                                             onChange={(event) => setResumeId(event.target.value)}
                                         >
-                                            {resumes?.map((resume) => (
+                                            {resumes.map((resume) => (
                                                 <option key={resume.id} value={resume.id}>
                                                     {resume.title}
                                                 </option>
@@ -105,8 +99,8 @@ export function ApplyDialog({
                                         <NativeSelect.Indicator />
                                     </NativeSelect.Root>
                                     <Field.HelperText>
-                                        The recruiter sees this resume with your application, and it
-                                        can no longer be deleted once you apply.
+                                        The recruiter sees this resume with your application. It
+                                        can&apos;t be changed or deleted after you apply.
                                     </Field.HelperText>
                                 </Field.Root>
                             )}
@@ -114,14 +108,15 @@ export function ApplyDialog({
 
                         <Dialog.Footer>
                             <Dialog.ActionTrigger asChild>
-                                <Button variant='outline' disabled={submitting}>
+                                <Button variant='outline' disabled={applying}>
                                     Cancel
                                 </Button>
                             </Dialog.ActionTrigger>
                             <Button
                                 colorPalette='blue'
                                 onClick={submit}
-                                loading={submitting}
+                                loading={applying}
+                                loadingText='Submitting…'
                                 disabled={!resumeId}
                             >
                                 <FaPaperPlane />

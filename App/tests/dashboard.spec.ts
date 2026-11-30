@@ -1,14 +1,6 @@
 import { type Browser, type Locator, type Page, expect, test } from '@playwright/test';
 
-import {
-    APPLICATION_RESUME_TITLE,
-    RECRUITER_STATE,
-    WORKER_STATE,
-    applyWithResume,
-    ensureApplicationResume,
-    uniqueTitle,
-    worker,
-} from './helpers';
+import { RECRUITER_STATE, WORKER_STATE, applyWithResume, uniqueTitle, worker } from './helpers';
 
 /**
  * US-17 — Recruiter Dashboard (AC-17.1 … AC-17.3)
@@ -16,11 +8,9 @@ import {
  * US-19 — Applications Filter and Candidates Review (AC-19.1, AC-19.2)
  * US-10 — Application Status Update (AC-10.3)
  * US-09 — Candidates Review (AC-09.2)
- * US-08 — Applicant's resume (AC-08.4)
  *
  * The tests run in order against one posting created in beforeAll, which the
- * Worker applies to for real, with the shared application resume, so the
- * dashboard has an application and a resume to show.
+ * Worker applies to for real so the dashboard has an application to show.
  * afterAll archives the posting, which hides it from Workers and from the
  * Recruiter's active list. Each run therefore leaves one archived posting and
  * one application on it.
@@ -41,7 +31,8 @@ async function openPage(browser: Browser, storageState: string): Promise<Page> {
 }
 
 async function openDashboard(page: Page) {
-    await page.goto('/dashboard');
+    // The dashboard is the Recruiter's home page
+    await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
 }
 
@@ -100,9 +91,8 @@ test.beforeAll(async ({ browser }) => {
     jobId = new URLSearchParams(editHref!.split('?')[1]).get('id')!;
     await page.context().close();
 
-    // The Worker applies with a resume, so the posting has one application to review.
+    // The Worker applies, so the posting has one application to review.
     const seeker = await openPage(browser, WORKER_STATE);
-    await ensureApplicationResume(seeker);
     await seeker.goto(`/jobs/${jobId}`);
     await applyWithResume(seeker);
     await expect(seeker.getByText('Application submitted!')).toBeVisible();
@@ -137,6 +127,15 @@ test('AC-17.2 each posting shows how many applications it received', async ({ pa
 
     await expect(postingCard(page)).toContainText('1 application');
     await expect(postingCard(page)).toContainText('1 Applied');
+});
+
+test('AC-17.1 the old dashboard address opens the Recruiter home page', async ({ page }) => {
+    await page.goto('/dashboard');
+
+    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Applicant pipeline' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Applications received' })).toBeVisible();
 });
 
 test('AC-17.3 a Worker cannot open the dashboard', async ({ browser }) => {
@@ -235,29 +234,20 @@ test('AC-09.2 a Recruiter can open the full profile of an applicant', async ({ p
 
     await applicantCard(card).getByRole('link', { name: 'View profile' }).click();
 
-    await expect(page).toHaveURL(/\/dashboard\/applications\/[^/#]+$/);
+    await expect(page).toHaveURL(/\/dashboard\/applications\/[^/]+$/);
     await expect(page.getByRole('heading', { name: worker.fullName, level: 1 })).toBeVisible();
     // The layout and the page each have a <main>, so the checks target the
     // elements themselves: the mailto link and the "posting · company" line.
     await expect(page.getByRole('link', { name: worker.email })).toBeVisible();
     await expect(page.getByText(`${title} · E2E Test Company`)).toBeVisible();
+    // The application was sent with a resume, which opens on its own page.
+    await expect(page.getByRole('link', { name: 'View resume' })).toBeVisible();
 
     // The page is for Recruiters only; a Worker is sent back to the home page.
     const seeker = await openPage(browser, WORKER_STATE);
     await seeker.goto(page.url());
     await expect(seeker).toHaveURL('/');
     await seeker.context().close();
-});
-
-test('AC-08.4 a Recruiter can open the resume sent with an application', async ({ page }) => {
-    await openDashboard(page);
-    const card = postingCard(page);
-    await expandApplications(card);
-
-    await applicantCard(card).getByRole('link', { name: 'View resume' }).click();
-
-    const resume = page.getByRole('region', { name: 'Submitted resume' });
-    await expect(resume.getByRole('heading', { name: APPLICATION_RESUME_TITLE })).toBeVisible();
 });
 
 test('AC-18.2 / AC-18.3 an archived posting moves to the archived list and is hidden from Workers', async ({

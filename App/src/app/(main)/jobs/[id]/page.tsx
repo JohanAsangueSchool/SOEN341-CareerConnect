@@ -65,7 +65,7 @@ export default function JobDetailPage({ params, searchParams }: PageProps<'/jobs
         ),
     ).toString();
     const backHref = query ? `/jobs?${query}` : '/jobs';
-    // Resolves to true when the dialog can close: submitted, or already applied
+    /** Submits the application with the chosen resume. True when the dialog can close. */
     async function handleApply(resumeId: string) {
         setApplying(true);
 
@@ -257,7 +257,9 @@ export default function JobDetailPage({ params, searchParams }: PageProps<'/jobs
                             )
                         ) : (
                             <ApplyDialog
+                                jobTitle={job.title}
                                 onApply={handleApply}
+                                applying={applying}
                                 disabled={
                                     !appliedChecked ||
                                     applying ||

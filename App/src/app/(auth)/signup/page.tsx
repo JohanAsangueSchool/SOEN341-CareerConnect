@@ -47,7 +47,7 @@ export default function SignUpPage() {
     });
 
     return (
-        <form onSubmit={onSubmit} className='flex flex-col items-center px-8 py-16'>
+        <form method='post' onSubmit={onSubmit} className='flex flex-col items-center px-8 py-16'>
             <Fieldset.Root size='lg' alignItems='center' width={320}>
                 <Fieldset.Legend textAlign='center' textStyle='3xl'>
                     Create an Account

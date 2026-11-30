@@ -203,6 +203,15 @@ export function NotificationsMenu({ isWorker }: { isWorker: boolean }) {
                                 </Stack>
                             )}
                         </Popover.Body>
+                        <Popover.Footer justifyContent='center' borderTopWidth='1px' paddingY={2}>
+                            <Link
+                                href='/notifications'
+                                className='text-sm font-medium'
+                                onClick={() => onOpenChange(false)}
+                            >
+                                View all notifications
+                            </Link>
+                        </Popover.Footer>
                     </Popover.Content>
                 </Popover.Positioner>
             </Portal>

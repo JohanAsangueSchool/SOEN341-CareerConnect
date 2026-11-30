@@ -237,8 +237,10 @@ test('AC-09.2 a Recruiter can open the full profile of an applicant', async ({ p
 
     await expect(page).toHaveURL(/\/dashboard\/applications\/[^/#]+$/);
     await expect(page.getByRole('heading', { name: worker.fullName, level: 1 })).toBeVisible();
-    await expect(page.getByRole('main')).toContainText(worker.email);
-    await expect(page.getByRole('main')).toContainText(title);
+    // The layout and the page each have a <main>, so the checks target the
+    // elements themselves: the mailto link and the "posting · company" line.
+    await expect(page.getByRole('link', { name: worker.email })).toBeVisible();
+    await expect(page.getByText(`${title} · E2E Test Company`)).toBeVisible();
 
     // The page is for Recruiters only; a Worker is sent back to the home page.
     const seeker = await openPage(browser, WORKER_STATE);

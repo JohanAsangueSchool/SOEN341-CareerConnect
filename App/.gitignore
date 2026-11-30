@@ -46,3 +46,4 @@ yarn-error.log*
 next-env.d.ts
 # static analysis
 /static-analysis-report.html
+/duplication-report

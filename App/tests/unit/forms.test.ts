@@ -1,8 +1,45 @@
 import { describe, expect, it } from 'vitest';
 
 import { signupFormSchema } from '@/utils/forms/auth';
+import { resumeExperienceSchema, resumeProjectSchema } from '@/utils/forms/resumes';
 
 const { phone, postal_code } = signupFormSchema.shape;
+
+describe('resume project link', () => {
+    const project = (link: string) => ({ title: 'Study Buddy', description: '', link });
+
+    it('may be left empty, as the form starts it', () => {
+        expect(resumeProjectSchema.safeParse(project('')).success).toBe(true);
+    });
+
+    it('accepts a full link', () => {
+        expect(resumeProjectSchema.safeParse(project('https://example.com/app')).success).toBe(
+            true,
+        );
+    });
+
+    it('rejects text that is not a link', () => {
+        expect(resumeProjectSchema.safeParse(project('my app')).success).toBe(false);
+    });
+});
+
+describe('resume experience end month', () => {
+    const job = { establishment: 'Maplewood', position: 'Intern', description: '' };
+
+    it('may be left out for an ongoing job', () => {
+        const parsed = resumeExperienceSchema.safeParse({ ...job, startMonth: '2025-05' });
+        expect(parsed.success).toBe(true);
+    });
+
+    it('parses the same after a round trip, as the server action parses again', () => {
+        const first = resumeExperienceSchema.parse({
+            ...job,
+            startMonth: '2025-05',
+            endMonth: '2025-08',
+        });
+        expect(resumeExperienceSchema.parse(first)).toEqual(first);
+    });
+});
 
 describe('sign-up phone number', () => {
     it.each(['514-555-1234', ' 514-555-1234 '])('accepts %j', (value) => {

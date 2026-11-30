@@ -1,0 +1,8 @@
+{
+    "ignore": ["**/components/ui/**"],
+    "minTokens": 50,
+    "threshold": 5,
+    "reporters": ["console", "html"],
+    "output": "duplication-report",
+    "absolute": false
+}

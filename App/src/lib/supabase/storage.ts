@@ -127,14 +127,17 @@ export async function replaceResumeFile(
         .upload(path, file, { contentType: file.type });
     if (upload.error) throw new Error(upload.error.message);
 
-    const { error } = await client
+    const { data, error } = await client
         .from('resumes')
         .update({ file_path: path, file_name: file.name, updated_at: new Date() })
-        .eq('id', resumeId);
+        .eq('id', resumeId)
+        .select('id');
 
-    if (error) {
+    // Row security silently skips a resume that is not the user's own: keep the
+    // previous file then, since the resume still points to it.
+    if (error || !data || data.length === 0) {
         await client.storage.from(RESUME_FILE_BUCKET).remove([path]);
-        throw new Error(error.message);
+        throw new Error(error?.message ?? 'Resume not found.');
     }
     if (previousPath) await client.storage.from(RESUME_FILE_BUCKET).remove([previousPath]);
 }

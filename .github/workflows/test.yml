@@ -16,14 +16,8 @@ jobs:
     build:
         name: Lint, static analysis, unit tests and build
         runs-on: ubuntu-latest
-        env:
-            # Read by the SonarQube Cloud step below, which is skipped when unset.
-            SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         steps:
             - uses: actions/checkout@v4
-              with:
-                  # SonarQube Cloud needs the full history to tell new code from old.
-                  fetch-depth: 0
 
             - name: Set up Node.js
               uses: actions/setup-node@v4
@@ -58,19 +52,35 @@ jobs:
                   path: App/static-analysis-report.html
                   retention-days: 30
 
+            # Copy-paste detection (jscpd, configured in App/.jscpd.json): fails
+            # when more than 5% of the code is duplicated, and writes an HTML
+            # report of every duplicated block.
+            - name: Duplicate code
+              if: ${{ !cancelled() }}
+              run: npm run lint:duplication
+
+            - name: Upload duplicate code report
+              if: ${{ !cancelled() }}
+              uses: actions/upload-artifact@v4
+              with:
+                  name: duplication-report
+                  path: App/duplication-report/
+                  retention-days: 30
+                  if-no-files-found: ignore
+
             # Vitest unit tests in App/tests/unit; no browser or database needed.
-            # Writes App/coverage/lcov.info for SonarQube Cloud.
+            # Prints a coverage summary and writes an HTML coverage report.
             - name: Unit tests with coverage
               run: npm run test:coverage
 
-            # Bugs, vulnerabilities, code smells, duplication and coverage on the
-            # SonarQube Cloud dashboard, with a quality gate. Configured in
-            # sonar-project.properties; needs the SONAR_TOKEN secret.
-            - name: SonarQube Cloud scan
-              if: ${{ env.SONAR_TOKEN != '' }}
-              uses: SonarSource/sonarqube-scan-action@v8
+            - name: Upload coverage report
+              if: ${{ !cancelled() }}
+              uses: actions/upload-artifact@v4
               with:
-                  projectBaseDir: .
+                  name: coverage-report
+                  path: App/coverage/
+                  retention-days: 30
+                  if-no-files-found: ignore
 
             - name: Build
               # The Supabase values are read at build time by the client

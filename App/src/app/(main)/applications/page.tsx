@@ -24,6 +24,7 @@ import {
     FaXmark,
 } from 'react-icons/fa6';
 
+import { ApplicantLinks } from '@/components/applicant_links';
 import { toaster } from '@/components/ui/toaster';
 import { useUserProfile } from '@/contexts/user_profile';
 import { getRecruiterApplications, getRecruiterJobs } from '@/lib/supabase/apis';
@@ -368,12 +369,15 @@ function RecruiterApplicationCard({
                     </NativeSelect.Field>
                     <NativeSelect.Indicator />
                 </NativeSelect.Root>
-                <Link href={`/jobs/${application.job_id}`}>
-                    <Button variant='outline' size='sm'>
-                        View job
-                        <FaArrowRight />
-                    </Button>
-                </Link>
+                <HStack gap={2} wrap='wrap'>
+                    <ApplicantLinks applicationId={application.id} />
+                    <Link href={`/jobs/${application.job_id}`}>
+                        <Button variant='outline' size='sm'>
+                            View job
+                            <FaArrowRight />
+                        </Button>
+                    </Link>
+                </HStack>
             </Card.Footer>
         </Card.Root>
     );

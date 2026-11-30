@@ -38,7 +38,8 @@ export default defineConfig({
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] },
             dependencies: ['setup'],
-            testIgnore: /auth\.setup\.ts/,
+            // Unit tests in tests/unit are run by Vitest (`npm run test:unit`)
+            testIgnore: [/auth\.setup\.ts/, /tests[\\/]unit[\\/]/],
         },
     ],
 

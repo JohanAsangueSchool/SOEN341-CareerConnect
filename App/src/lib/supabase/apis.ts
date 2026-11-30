@@ -114,7 +114,8 @@ export async function getRecruiterJob(client: SupabaseClient, id: string) {
     return { data, error, status };
 }
 
-export async function applyToJob(client: SupabaseClient, jobId: string) {
+// The resume is stored on the application, so the recruiter reads the version that was sent
+export async function applyToJob(client: SupabaseClient, jobId: string, resumeId: string) {
     const { data: claimsData, error: claimsError } = await client.auth.getClaims();
 
     const userId = claimsData?.claims?.sub;
@@ -132,8 +133,9 @@ export async function applyToJob(client: SupabaseClient, jobId: string) {
         .insert({
             job_id: jobId,
             user_id: userId,
+            resume_id: resumeId,
         })
-        .select('id, job_id, user_id, status, applied_at')
+        .select('id, job_id, user_id, resume_id, status, applied_at')
         .single();
 
     return { data, error, status };
@@ -242,6 +244,49 @@ export async function getRecruiterApplications(
             applicant: profilesById.get(application.user_id) ?? null,
         })),
         error,
+        status,
+    };
+}
+
+// One application to the current recruiter's postings, with the applicant's profile and the
+// resume they submitted. A missing resume is not an error: older applications carry none.
+export async function getRecruiterApplication(client: SupabaseClient, id: string) {
+    const claims = await client.auth.getClaims();
+
+    // The inner join returns nothing when the posting belongs to another recruiter
+    const { data, error, status } = await client
+        .from('applications')
+        .select(`id, job_id, user_id, resume_id, status, applied_at, jobs!inner (title, company)`)
+        .eq('id', id)
+        .eq('jobs.recruiter_id', claims?.data?.claims.sub)
+        .single();
+
+    if (error || !data) return { data: null, error, status };
+
+    const [profileResult, resumeResult] = await Promise.all([
+        client
+            .from('profiles')
+            .select(`first_name, last_name, email, phone, postal_code, avatar_url`)
+            .eq('id', data.user_id)
+            .maybeSingle(),
+        data.resume_id
+            ? client
+                  .from('resumes')
+                  .select(
+                      `id, title, summary, education, experience, skills, projects, file_path, file_name, updated_at`,
+                  )
+                  .eq('id', data.resume_id)
+                  .maybeSingle()
+            : Promise.resolve({ data: null, error: null }),
+    ]);
+
+    return {
+        data: {
+            ...data,
+            applicant: profileResult.data ?? null,
+            resume: resumeResult.data ?? null,
+        },
+        error: null,
         status,
     };
 }

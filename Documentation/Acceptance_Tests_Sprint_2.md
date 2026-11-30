@@ -7,7 +7,7 @@ Every criterion has an automated test in `App/tests/` (Playwright), which runs o
 
 **Status:** **Pass** = test passes · **Built, not run yet** = feature and test written, waiting for the first CI run · **Not met** = built but behaves differently · **Not built** = feature does not exist yet. Not met and Not built tests are expected failures (`test.fail()`).
 
-**Summary (105 criteria):** 88 Pass · 12 Built, not run yet · 3 Not met · 2 Not built. Built, not run yet: US-07, US-11, US-12, US-22 – US-24 (they need the notifications from `feature/notification-reminder` and `App/supabase/migrations/20261116000001_notifications_and_deadlines.sql` in the database). Not met: AC-05.1, AC-05.4 (no resume when applying), AC-08.4 (no applicant resume). Not built: AC-09.2, AC-10.2.
+**Summary (105 criteria):** 88 Pass · 16 Built, not run yet · 0 Not met · 1 Not built. Built, not run yet: US-07, US-11, US-12, US-22 – US-24 (they need the notifications from `feature/notification-reminder` and `App/supabase/migrations/20261116000001_notifications_and_deadlines.sql` in the database), and AC-05.1, AC-05.4, AC-08.4, AC-09.2 (resume picker and application review page, Sprint 4). Not built: AC-10.2.
 
 ## Running the tests
 
@@ -18,6 +18,8 @@ npx playwright install chromium
 npm test
 npx playwright show-report
 ```
+
+The unit tests (Vitest, `App/tests/unit/`) need no accounts or browser: `npm run test:unit`. CI runs them in the *Lint, unit tests and build* job.
 
 `App/.env` needs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and the test accounts
 `E2E_WORKER_EMAIL`, `E2E_WORKER_PASSWORD`, `E2E_WORKER_FIRST_NAME`, `E2E_WORKER_LAST_NAME`,
@@ -100,10 +102,10 @@ npx playwright show-report
 
 | ID | Criterion | Status | Test |
 |---|---|---|---|
-| AC-05.1 | Worker chooses one of their resumes when applying | Not met | `applications.spec.ts` |
+| AC-05.1 | Worker chooses one of their resumes when applying | Built, not run yet | `applications.spec.ts` |
 | AC-05.2 | Worker sees a confirmation after applying | Pass | `applications.spec.ts` |
 | AC-05.3 | Worker cannot apply twice to the same job | Pass | `applications.spec.ts` |
-| AC-05.4 | Worker with no resumes cannot apply | Not met | `applications.spec.ts` |
+| AC-05.4 | Worker with no resumes cannot apply | Built, not run yet | `applications.spec.ts` |
 
 ## US-06 — Application tracking
 
@@ -120,7 +122,7 @@ npx playwright show-report
 | AC-08.1 | Recruiter can create and post a job, and it appears in the listing | Pass | `recruiter.spec.ts` |
 | AC-08.2 | Posting with a required field empty is rejected | Pass | `recruiter.spec.ts` |
 | AC-08.3 | Recruiter can edit their own posting | Pass | `recruiter.spec.ts` |
-| AC-08.4 | Recruiter sees applications received, with each applicant's resume | Not met (no resume attached) | `recruiter.spec.ts` |
+| AC-08.4 | Recruiter sees applications received, with each applicant's resume | Built, not run yet | `dashboard.spec.ts` |
 | AC-08.5 | Worker cannot open the posting editor | Pass | `recruiter.spec.ts` |
 
 ## US-04 — Saved jobs
@@ -143,7 +145,7 @@ npx playwright show-report
 | ID | Criterion | Status | Test |
 |---|---|---|---|
 | AC-09.1 | Recruiter sees each applicant's name and contact details | Pass | `candidates.spec.ts` |
-| AC-09.2 | Recruiter can open an applicant's full profile | Not built | `candidates.spec.ts` |
+| AC-09.2 | Recruiter can open an applicant's full profile | Built, not run yet | `dashboard.spec.ts` |
 
 ## US-10 — Application review and feedback
 
@@ -265,7 +267,6 @@ npx playwright show-report
 
 ## Open issues
 
-- **No resume when applying** (AC-05.1, AC-05.4, AC-08.4): *Apply Now* does not ask for a resume or check that the Worker has one.
 - **Drafts cannot be saved**: the job form offers *Draft*, but the database only allows `Open` and `Closed` (`jobs_status_check`), so saving a draft fails with "Failed to create job posting."
 
 ## Notes
@@ -274,7 +275,7 @@ npx playwright show-report
 - Not met and Not built tests are expected failures (`test.fail()`): each turns red once its feature works, as a reminder to remove the marker. Tests of features not built yet guess the button and page names, so adjust them to the real page when building the feature.
 - The issue tables are written by `.github/scripts/update-acceptance-issues.mjs`. A test is listed under the story its ID belongs to (AC-04.x under US-04), so a new test only needs the ID at the start of its title.
 - Each run of AC-A.1 and AC-A.2 creates a real user in Supabase; clear the `e2e+…@example.com` users from time to time.
-- Resume tests create resumes titled `[E2E] …` on the shared Worker account; clear them in Supabase from time to time.
+- Resume tests create resumes titled `[E2E] …` on the shared Worker account; clear them in Supabase from time to time. Keep `[E2E] Application resume`: the dashboard and notification tests apply with it, and a resume sent with an application cannot be deleted anyway.
 - The test accounts are shared. AC-A.11 signs out with the "local" scope so it ends only its own session; logging out of a test account manually in the app ends every session of that account and can fail a CI run in progress. CI runs the acceptance tests one at a time for the same reason.
 - The notification tests (US-07, US-22 – US-24) run as one flow on their own `[E2E] Posting notifications …` posting: the Worker saves it and applies, the Recruiter sets the application to Interview, then the Worker unsaves it and the Recruiter closes it. The application and its notifications stay on the shared accounts (applications cannot be deleted).
 - Recruiter tests create postings titled `[E2E] Posting …` and close them at the end, so Workers never see them. The profile and status tests put the original values back.

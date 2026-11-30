@@ -32,6 +32,7 @@ import {
     FaUsers,
 } from 'react-icons/fa6';
 
+import { ApplicantLinks } from '@/components/applicant_links';
 import { toaster } from '@/components/ui/toaster';
 import { getRecruiterApplications, getRecruiterJobs } from '@/lib/supabase/apis';
 import { createClientSupabase } from '@/lib/supabase/client';
@@ -560,7 +561,7 @@ function ApplicantCard({
                     )}
                 </HStack>
             </Card.Body>
-            <Card.Footer>
+            <Card.Footer justifyContent='space-between' gap={2} flexWrap='wrap'>
                 <NativeSelect.Root size='sm' width='3xs' disabled={updating}>
                     <NativeSelect.Field
                         aria-label='Application status'
@@ -577,6 +578,7 @@ function ApplicantCard({
                     </NativeSelect.Field>
                     <NativeSelect.Indicator />
                 </NativeSelect.Root>
+                <ApplicantLinks applicationId={application.id} />
             </Card.Footer>
         </Card.Root>
     );

@@ -141,3 +141,35 @@ export async function createResume(page: Page, title: string) {
     await expect(page).toHaveURL('/resumes');
     await expect(resumeCard(page, title)).toBeVisible();
 }
+
+/**
+ * The resume the shared Worker sends with real applications. A resume that was
+ * sent cannot be deleted, so one fixed title is reused instead of a new
+ * resume on every run.
+ */
+export const APPLICATION_RESUME_TITLE = '[E2E] Application resume';
+
+/** Makes sure the Worker has the resume used for real applications. */
+export async function ensureApplicationResume(page: Page) {
+    await page.goto('/resumes');
+    // Wait for the list to load: either a resume card or the empty state.
+    await expect(
+        page.getByRole('link', { name: 'Edit' }).first().or(page.getByText('No resumes yet')),
+    ).toBeVisible();
+
+    if ((await resumeCard(page, APPLICATION_RESUME_TITLE).count()) === 0) {
+        await createResume(page, APPLICATION_RESUME_TITLE);
+    }
+}
+
+/**
+ * Applies to the posting open on the page with the application resume, for
+ * real. Call ensureApplicationResume first.
+ */
+export async function applyWithResume(page: Page) {
+    // Apply Now is enabled once the page has checked the Worker has not applied yet.
+    await page.getByRole('button', { name: 'Apply Now' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Resume').selectOption({ label: APPLICATION_RESUME_TITLE });
+    await dialog.getByRole('button', { name: 'Submit application' }).click();
+}

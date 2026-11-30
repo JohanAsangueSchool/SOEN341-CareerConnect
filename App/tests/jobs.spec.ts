@@ -160,7 +160,7 @@ test('AC-16.2 the detail view shows the description, company, location, type and
 
     await expect(page.getByRole('heading', { name: 'Job Description' })).toBeVisible();
     // The card clamps the description to three lines; the detail view shows all of it.
-    await expect(page.locator('main main')).toContainText(description);
+    await expect(page.getByRole('main')).toContainText(description);
     await expect(page.getByText(company, { exact: true })).toBeVisible();
     await expect(page.getByText(location, { exact: true })).toBeVisible();
     await expect(page.locator('.chakra-badge', { hasText: jobType })).toBeVisible();

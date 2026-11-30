@@ -35,8 +35,8 @@ test.describe('Recruiter accounts', () => {
         await page.goto('/');
 
         const header = page.locator('header');
-        // The header navigation renders as tabs.
-        await expect(header.getByRole('tab', { name: 'Home' })).toBeVisible();
+        // The header navigation renders as tabs. A Recruiter's home tab is their dashboard.
+        await expect(header.getByRole('tab', { name: 'Dashboard' })).toBeVisible();
         await expect(header.getByRole('tab', { name: 'Resumes' })).toHaveCount(0);
     });
 });

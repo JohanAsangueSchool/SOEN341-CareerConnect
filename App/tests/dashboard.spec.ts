@@ -1,6 +1,6 @@
 import { type Browser, type Locator, type Page, expect, test } from '@playwright/test';
 
-import { RECRUITER_STATE, WORKER_STATE, uniqueTitle, worker } from './helpers';
+import { RECRUITER_STATE, WORKER_STATE, applyWithResume, uniqueTitle, worker } from './helpers';
 
 /**
  * US-17 — Recruiter Dashboard (AC-17.1 … AC-17.3)
@@ -93,7 +93,7 @@ test.beforeAll(async ({ browser }) => {
     // The Worker applies, so the posting has one application to review.
     const seeker = await openPage(browser, WORKER_STATE);
     await seeker.goto(`/jobs/${jobId}`);
-    await seeker.getByRole('button', { name: 'Apply Now' }).click();
+    await applyWithResume(seeker);
     await expect(seeker.getByText('Application submitted!')).toBeVisible();
     await seeker.context().close();
 });

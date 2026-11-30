@@ -7,7 +7,7 @@ Every criterion has an automated test in `App/tests/` (Playwright), which runs o
 
 **Status:** **Pass** = test passes · **Built, not run yet** = feature and test written, waiting for the first CI run · **Not met** = built but behaves differently · **Not built** = feature does not exist yet. Not met and Not built tests are expected failures (`test.fail()`).
 
-**Summary (105 criteria):** 88 Pass · 12 Built, not run yet · 3 Not met · 2 Not built. Built, not run yet: US-07, US-11, US-12, US-22 – US-24 (they need the notifications from `feature/notification-reminder` and `App/supabase/migrations/20261116000001_notifications_and_deadlines.sql` in the database). Not met: AC-05.1, AC-05.4 (no resume when applying), AC-08.4 (no applicant resume). Not built: AC-09.2, AC-10.2.
+**Summary (105 criteria):** 91 Pass · 12 Built, not run yet · 2 Not built. Built, not run yet: US-07, US-11, US-12, US-22 – US-24 (they need the notifications from `feature/notification-reminder` and `App/supabase/migrations/20261116000001_notifications_and_deadlines.sql` in the database). Not built: AC-09.2, AC-10.2.
 
 ## Running the tests
 
@@ -100,10 +100,10 @@ npx playwright show-report
 
 | ID | Criterion | Status | Test |
 |---|---|---|---|
-| AC-05.1 | Worker chooses one of their resumes when applying | Not met | `applications.spec.ts` |
+| AC-05.1 | Worker chooses one of their resumes when applying | Pass | `applications.spec.ts` |
 | AC-05.2 | Worker sees a confirmation after applying | Pass | `applications.spec.ts` |
 | AC-05.3 | Worker cannot apply twice to the same job | Pass | `applications.spec.ts` |
-| AC-05.4 | Worker with no resumes cannot apply | Not met | `applications.spec.ts` |
+| AC-05.4 | Worker with no resumes cannot apply | Pass | `applications.spec.ts` |
 
 ## US-06 — Application tracking
 
@@ -120,7 +120,7 @@ npx playwright show-report
 | AC-08.1 | Recruiter can create and post a job, and it appears in the listing | Pass | `recruiter.spec.ts` |
 | AC-08.2 | Posting with a required field empty is rejected | Pass | `recruiter.spec.ts` |
 | AC-08.3 | Recruiter can edit their own posting | Pass | `recruiter.spec.ts` |
-| AC-08.4 | Recruiter sees applications received, with each applicant's resume | Not met (no resume attached) | `recruiter.spec.ts` |
+| AC-08.4 | Recruiter sees applications received, with each applicant's resume | Pass | `recruiter.spec.ts` |
 | AC-08.5 | Worker cannot open the posting editor | Pass | `recruiter.spec.ts` |
 
 ## US-04 — Saved jobs
@@ -265,7 +265,6 @@ npx playwright show-report
 
 ## Open issues
 
-- **No resume when applying** (AC-05.1, AC-05.4, AC-08.4): *Apply Now* does not ask for a resume or check that the Worker has one.
 - **Drafts cannot be saved**: the job form offers *Draft*, but the database only allows `Open` and `Closed` (`jobs_status_check`), so saving a draft fails with "Failed to create job posting."
 
 ## Notes

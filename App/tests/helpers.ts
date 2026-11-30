@@ -146,6 +146,18 @@ export function workerApplicationCard(page: Page): Locator {
         .first();
 }
 
+/**
+ * Applies to the open job page: Apply Now opens a dialog where the Worker picks
+ * a resume (US-05); this submits with the resume it preselects. The Worker
+ * account must have at least one non-archived resume.
+ */
+export async function applyWithResume(page: Page) {
+    await page.getByRole('button', { name: 'Apply Now' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('Resume')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Submit application' }).click();
+}
+
 /** A title that is unique per run and identifiable as test data. */
 export function uniqueTitle(label: string): string {
     return `[E2E] ${label} ${Date.now()}`;

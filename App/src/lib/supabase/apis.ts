@@ -114,7 +114,12 @@ export async function getRecruiterJob(client: SupabaseClient, id: string) {
     return { data, error, status };
 }
 
-export async function applyToJob(client: SupabaseClient, jobId: string) {
+// Applying sends one of the Worker's resumes, which the recruiter can then read
+export async function applyToJob(client: SupabaseClient, jobId: string, resumeId: string) {
+    if (!resumeId) {
+        return { data: null, error: new Error('Choose a resume to apply.'), status: 400 };
+    }
+
     const { data: claimsData, error: claimsError } = await client.auth.getClaims();
 
     const userId = claimsData?.claims?.sub;
@@ -132,8 +137,9 @@ export async function applyToJob(client: SupabaseClient, jobId: string) {
         .insert({
             job_id: jobId,
             user_id: userId,
+            resume_id: resumeId,
         })
-        .select('id, job_id, user_id, status, applied_at')
+        .select('id, job_id, user_id, resume_id, status, applied_at')
         .single();
 
     return { data, error, status };
@@ -217,7 +223,7 @@ export async function getRecruiterApplications(
     // The inner join drops applications whose job belongs to another recruiter
     let query = client
         .from('applications')
-        .select(`id, job_id, user_id, status, applied_at, jobs!inner (title, company)`)
+        .select(`id, job_id, user_id, resume_id, status, applied_at, jobs!inner (title, company)`)
         .eq('jobs.recruiter_id', claims?.data?.claims.sub)
         .order('applied_at', { ascending: filters.sort === 'oldest' });
 
@@ -243,6 +249,46 @@ export async function getRecruiterApplications(
         })),
         error,
         status,
+    };
+}
+
+// The resume sent with an application. Row security lets the Worker who applied
+// and the recruiter who owns the posting read it; anyone else gets no row.
+export async function getApplicationResume(client: SupabaseClient, applicationId: string) {
+    const {
+        data: application,
+        error,
+        status,
+    } = await client
+        .from('applications')
+        .select(`id, user_id, resume_id, applied_at, jobs!inner (title, company)`)
+        .eq('id', applicationId)
+        .maybeSingle();
+
+    if (error || !application?.resume_id) return { data: null, error, status };
+
+    const [{ data: resume, error: resumeError, status: resumeStatus }, { data: applicant }] =
+        await Promise.all([
+            client
+                .from('resumes')
+                .select(
+                    `title, summary, education, experience, skills, projects, file_path, file_name`,
+                )
+                .eq('id', application.resume_id)
+                .maybeSingle(),
+            client
+                .from('profiles')
+                .select(`first_name, last_name, email, phone`)
+                .eq('id', application.user_id)
+                .maybeSingle(),
+        ]);
+
+    if (resumeError || !resume) return { data: null, error: resumeError, status: resumeStatus };
+
+    return {
+        data: { ...application, resume, applicant: applicant ?? null },
+        error: null,
+        status: resumeStatus,
     };
 }
 

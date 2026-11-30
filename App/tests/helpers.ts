@@ -50,9 +50,27 @@ export const recruiter = {
     },
 };
 
+/**
+ * Waits until React has hydrated the page's form. Before that, clicking submit
+ * makes the browser send the form natively instead of running the page's
+ * handler, so the test would wait for a redirect that never comes. React tags
+ * the DOM nodes it hydrates with `__reactFiber…` keys.
+ */
+export async function waitForHydration(page: Page, selector = 'form') {
+    await page.waitForFunction(
+        (sel) => {
+            const element = document.querySelector(sel);
+            return !!element && Object.keys(element).some((key) => key.startsWith('__reactFiber'));
+        },
+        selector,
+        { timeout: 20_000 },
+    );
+}
+
 /** Signs in through the real form and waits for the redirect to the home page. */
 export async function signIn(page: Page, email: string, password: string) {
     await page.goto('/signin');
+    await waitForHydration(page);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Login' }).click();
@@ -136,6 +154,7 @@ export function uniqueTitle(label: string): string {
 /** Creates a resume with just a title and returns to the list page. */
 export async function createResume(page: Page, title: string) {
     await page.goto('/resumes/edit');
+    await waitForHydration(page);
     await page.getByLabel('Title').fill(title);
     await page.getByRole('button', { name: 'Create Resume' }).click();
     await expect(page).toHaveURL('/resumes');

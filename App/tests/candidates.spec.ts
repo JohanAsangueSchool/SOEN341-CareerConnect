@@ -76,6 +76,7 @@ test('AC-10.2 a Recruiter can leave feedback on an application', async ({ page }
  * project can have the same name, so the card is also matched by its email link.
  */
 function workerCandidateCard(page: Page) {
+    // Other accounts can share the Worker's name, so the email pins the card.
     return page
         .getByRole('heading', { name: worker.fullName, exact: true })
         .locator('xpath=ancestor::div[.//a[starts-with(@href, "mailto:")]][1]')

@@ -17,11 +17,11 @@ export const signupFormSchema = z.object({
     phone: z
         .string()
         .trim()
-        .regex(/^([0-9]{3})\-([0-9]{3})\-([0-9]{4})$/, 'Phone number is invalid.'),
+        .regex(/^\d{3}-\d{3}-\d{4}$/, 'Phone number is invalid.'),
     postal_code: z
         .string()
         .trim()
-        .regex(/^[A-Z][0-9][A-Z] [0-9][A-Z][0-9]$/, 'Postal code is invalid.'),
+        .regex(/^[A-Z]\d[A-Z] \d[A-Z]\d$/, 'Postal code is invalid.'),
     password: z.string().trim().min(6, 'Password must be minimum 6 characters.'),
 });
 

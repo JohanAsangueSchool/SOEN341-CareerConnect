@@ -172,3 +172,31 @@ export async function createResume(page: Page, title: string) {
     await expect(page).toHaveURL('/resumes');
     await expect(resumeCard(page, title)).toBeVisible();
 }
+
+/** Creates a resume with a title, a summary and optional skills, for the AI tests. */
+export async function createResumeWithSummary(
+    page: Page,
+    title: string,
+    summary: string,
+    skills: string[] = [],
+) {
+    await page.goto('/resumes/edit');
+    await waitForHydration(page);
+    await page.locator('fieldset').first().getByLabel('Title').fill(title);
+    await page.getByLabel('Summary').fill(summary);
+    const section = resumeSection(page, 'Skills');
+    for (const [index, skill] of skills.entries()) {
+        await section.getByRole('button', { name: 'Add' }).click();
+        await section.getByLabel('Name').nth(index).fill(skill);
+    }
+    await page.getByRole('button', { name: 'Create Resume' }).click();
+    await expect(page).toHaveURL('/resumes');
+}
+
+/** Deletes a resume through its card, confirming in the dialog. */
+export async function deleteResume(page: Page, title: string) {
+    await page.goto('/resumes');
+    await resumeCard(page, title).getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete resume' }).click();
+    await expect(page.getByText('Resume deleted.')).toBeVisible();
+}

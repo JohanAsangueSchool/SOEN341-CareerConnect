@@ -46,6 +46,12 @@ type JobDetailType = {
     created_at: string;
 };
 
+/** The apply button's label. */
+function applyLabel(hasApplied: boolean, closed: boolean) {
+    if (hasApplied) return 'Applied';
+    return closed ? 'Applications closed' : 'Apply Now';
+}
+
 export default function JobDetailPage({ params, searchParams }: PageProps<'/jobs/[id]'>) {
     const router = useRouter();
     const { id } = use(params);
@@ -167,6 +173,9 @@ export default function JobDetailPage({ params, searchParams }: PageProps<'/jobs
         };
     }, [id, router, backHref, isRecruiter]);
 
+    // The posting no longer takes applications.
+    const closed = !!job && (job.status !== 'Open' || isPastDeadline(job.application_deadline));
+
     return (
         <main className='m-12 flex w-full max-w-3xl flex-col gap-6 self-center'>
             <Link href={backHref} className='self-start'>
@@ -260,21 +269,8 @@ export default function JobDetailPage({ params, searchParams }: PageProps<'/jobs
                                 jobTitle={job.title}
                                 onApply={handleApply}
                                 applying={applying}
-                                disabled={
-                                    !appliedChecked ||
-                                    applying ||
-                                    hasApplied ||
-                                    job.status !== 'Open' ||
-                                    isPastDeadline(job.application_deadline)
-                                }
-                                label={
-                                    hasApplied
-                                        ? 'Applied'
-                                        : job.status !== 'Open' ||
-                                            isPastDeadline(job.application_deadline)
-                                          ? 'Applications closed'
-                                          : 'Apply Now'
-                                }
+                                disabled={!appliedChecked || applying || hasApplied || closed}
+                                label={applyLabel(hasApplied, closed)}
                             />
                         )}
                         {!isRecruiter && <SaveJobButton jobId={job.id} />}

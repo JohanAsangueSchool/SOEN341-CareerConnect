@@ -2,7 +2,7 @@
 
 import { Badge, Button, Card, HStack, Heading, Spinner, Text, VStack } from '@chakra-ui/react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { toaster } from '@/components/ui/toaster';
 import { useUserProfile } from '@/contexts/user_profile';
@@ -25,7 +25,9 @@ export default function NotificationsPage() {
     const [loading, setLoading] = useState(true);
     const [updating, setUpdating] = useState(false);
 
-    async function loadNotifications() {
+    // Depends on isWorker: the profile loads after the page mounts, so the list
+    // is loaded again once the account type is known (SA-01).
+    const loadNotifications = useCallback(async () => {
         const supabase = createClientSupabase();
 
         try {
@@ -51,7 +53,7 @@ export default function NotificationsPage() {
         } finally {
             setLoading(false);
         }
-    }
+    }, [isWorker]);
 
     useEffect(() => {
         const timeoutId = setTimeout(() => {
@@ -59,7 +61,7 @@ export default function NotificationsPage() {
         }, 0);
 
         return () => clearTimeout(timeoutId);
-    }, []);
+    }, [loadNotifications]);
 
     async function toggleReadStatus(notification: NotificationType) {
         const supabase = createClientSupabase();

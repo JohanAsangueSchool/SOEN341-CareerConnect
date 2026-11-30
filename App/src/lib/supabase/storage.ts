@@ -37,8 +37,8 @@ async function currentUserId(client: SupabaseClient) {
 
 /** A unique object path in the user's folder that keeps the file's extension. */
 function objectPath(userId: string, fileName: string) {
-    const extension = fileName.includes('.') ? fileName.split('.').pop()!.toLowerCase() : '';
-    return `${userId}/${crypto.randomUUID()}${extension ? `.${extension}` : ''}`;
+    const extension = fileName.includes('.') ? '.' + fileName.split('.').pop()!.toLowerCase() : '';
+    return `${userId}/${crypto.randomUUID()}${extension}`;
 }
 
 /** The object path inside the avatars bucket for a public avatar URL, if it is one. */

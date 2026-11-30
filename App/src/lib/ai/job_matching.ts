@@ -26,3 +26,26 @@ export const MatchSchema = z.object({
 });
 
 export type JobMatch = z.infer<typeof MatchSchema>['recommendations'][number];
+
+/**
+ * The hallucination guard for job matching: keeps only matches whose
+ * reference is one of the postings sent to Gemini (`byRef`), drops repeats,
+ * and keeps at most MAX_RECOMMENDATIONS, in Gemini's order. A made-up or
+ * repeated posting can never reach the page.
+ */
+export function pickRecommendations<Job extends { id: string }>(
+    matches: JobMatch[],
+    byRef: Map<string, Job>,
+) {
+    const seen = new Set<string>();
+    const picked: (JobMatch & { job: Job })[] = [];
+
+    for (const match of matches) {
+        const job = byRef.get(match.ref.trim());
+        if (!job || seen.has(job.id)) continue;
+        seen.add(job.id);
+        picked.push({ ...match, job });
+    }
+
+    return picked.slice(0, MAX_RECOMMENDATIONS);
+}

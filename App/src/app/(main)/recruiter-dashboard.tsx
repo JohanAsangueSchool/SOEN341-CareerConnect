@@ -60,8 +60,8 @@ import {
     JobStatusEnumType,
 } from '@/utils/enums';
 import { validRequestStatus } from '@/utils/function';
-import { daysUntil, summarizeApplications } from '@/utils/home';
-import { formatDeadline, jobStatusColorPalette, jobTypeColorPalette, today } from '@/utils/jobs';
+import { deadlineLabel, summarizeApplications } from '@/utils/home';
+import { jobStatusColorPalette, jobTypeColorPalette, today } from '@/utils/jobs';
 
 import { updateApplicationStatus } from './applications/actions';
 import { archiveJob, postJob, restoreJob } from './jobs/edit/actions';
@@ -389,7 +389,6 @@ function ClosingSoonCard({
                     <VStack gap={3} align='stretch'>
                         {closing.map((job) => {
                             const deadline = job.application_deadline!;
-                            const days = daysUntil(deadline, todayDate);
                             const count = applicationsByJob.get(job.id)?.length ?? 0;
 
                             return (
@@ -406,11 +405,7 @@ function ClosingSoonCard({
                                     </Box>
                                     <HStack gap={1} flexShrink={0} textStyle='sm' color='fg.muted'>
                                         <FaCalendar />
-                                        {days === 0
-                                            ? 'Today'
-                                            : days === 1
-                                              ? 'Tomorrow'
-                                              : formatDeadline(deadline)}
+                                        {deadlineLabel(deadline, todayDate)}
                                     </HStack>
                                 </HStack>
                             );

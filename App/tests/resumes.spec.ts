@@ -41,6 +41,8 @@ test('AC-02.1 a Worker can create a resume and it appears in the list', async ({
     const title = uniqueTitle('Create');
 
     await createResume(page, title);
+
+    await expect(resumeCard(page, title)).toContainText(title);
 });
 
 test('AC-02.2 a newly created resume shows a Draft badge', async ({ page }) => {

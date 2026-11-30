@@ -22,7 +22,11 @@ import {
     FaWandMagicSparkles,
 } from 'react-icons/fa6';
 
-import { type JobRecommendationsResult, getJobRecommendations } from '@/app/(main)/jobs/actions';
+import {
+    type JobRecommendationsResult,
+    type RecommendedJob,
+    getJobRecommendations,
+} from '@/app/(main)/jobs/actions';
 import { useUserProfile } from '@/contexts/user_profile';
 import { formatDeadline, jobTypeColorPalette } from '@/utils/jobs';
 
@@ -102,100 +106,127 @@ export function JobRecommendations() {
             </Card.Header>
 
             <Card.Body gap={3}>
-                {loading ? (
-                    <HStack gap={3} color='fg.muted'>
-                        <Spinner size='sm' />
-                        <Text>Finding postings that match your resume…</Text>
-                    </HStack>
-                ) : !result ? null : 'error' in result ? (
-                    <Alert.Root status='warning'>
-                        <Alert.Indicator />
-                        <Alert.Title>{result.error}</Alert.Title>
-                    </Alert.Root>
-                ) : 'needsResume' in result ? (
-                    <HStack justify='space-between' wrap='wrap' gap={2}>
-                        <Text color='fg.muted'>
-                            Add a resume to get job recommendations that match your skills.
-                        </Text>
-                        <Link href='/resumes/edit'>
-                            <Button size='sm' variant='outline'>
-                                <FaFile />
-                                Create a resume
-                            </Button>
-                        </Link>
-                    </HStack>
-                ) : result.recommendations.length === 0 ? (
-                    <Text color='fg.muted'>
-                        No open postings match your resume right now. Adding skills and experience
-                        to your resume helps find matches.
-                    </Text>
-                ) : (
-                    <Stack gap={3} as='ul' aria-label='Recommended jobs'>
-                        {result.recommendations.map((job) => (
-                            <Card.Root key={job.id} size='sm' as='li'>
-                                <Card.Body gap={2}>
-                                    <HStack justify='space-between' align='start' gap={2}>
-                                        <Stack gap={0}>
-                                            {/* Not a heading: the listing below finds
-                                                postings by their title headings. */}
-                                            <Text fontWeight='semibold'>{job.title}</Text>
-                                            <Text textStyle='xs' color='fg.muted'>
-                                                {job.company}
-                                            </Text>
-                                        </Stack>
-                                        <HStack gap={1} flexShrink={0}>
-                                            <Badge
-                                                colorPalette={
-                                                    job.match === 'Strong' ? 'green' : 'blue'
-                                                }
-                                            >
-                                                {job.match} match
-                                            </Badge>
-                                            <Badge
-                                                colorPalette={
-                                                    jobTypeColorPalette[job.job_type] ?? 'gray'
-                                                }
-                                            >
-                                                {job.job_type}
-                                            </Badge>
-                                        </HStack>
-                                    </HStack>
-                                    <Text textStyle='sm'>
-                                        <Text as='span' fontWeight='medium'>
-                                            Why it matches your profile:{' '}
-                                        </Text>
-                                        {job.reason}
-                                    </Text>
-                                    <HStack justify='space-between' wrap='wrap' gap={2}>
-                                        <HStack gap={4} color='fg.muted' textStyle='sm'>
-                                            <HStack gap={1}>
-                                                <FaLocationDot />
-                                                {job.location}
-                                            </HStack>
-                                            {job.deadline && (
-                                                <HStack gap={1}>
-                                                    <FaCalendarXmark />
-                                                    Apply by {formatDeadline(job.deadline)}
-                                                </HStack>
-                                            )}
-                                        </HStack>
-                                        <Link href={`/jobs/${job.id}`}>
-                                            <Button variant='outline' size='xs'>
-                                                See posting
-                                                <FaArrowRight />
-                                            </Button>
-                                        </Link>
-                                    </HStack>
-                                </Card.Body>
-                            </Card.Root>
-                        ))}
-                    </Stack>
-                )}
+                <RecommendationsBody loading={loading} result={result} />
                 {result && 'recommendations' in result && result.recommendations.length > 0 && (
                     <Text textStyle='xs' color='fg.muted'>
                         Suggested by Google Gemini from your resumes. Use your own judgement.
                     </Text>
                 )}
+            </Card.Body>
+        </Card.Root>
+    );
+}
+
+/** What the card shows: progress, a problem, a prompt to add a resume, or the list. */
+function RecommendationsBody({
+    loading,
+    result,
+}: {
+    loading: boolean;
+    result: JobRecommendationsResult | undefined;
+}) {
+    if (loading) {
+        return (
+            <HStack gap={3} color='fg.muted'>
+                <Spinner size='sm' />
+                <Text>Finding postings that match your resume…</Text>
+            </HStack>
+        );
+    }
+    if (!result) return null;
+
+    if ('error' in result) {
+        return (
+            <Alert.Root status='warning'>
+                <Alert.Indicator />
+                <Alert.Title>{result.error}</Alert.Title>
+            </Alert.Root>
+        );
+    }
+
+    if ('needsResume' in result) {
+        return (
+            <HStack justify='space-between' wrap='wrap' gap={2}>
+                <Text color='fg.muted'>
+                    Add a resume to get job recommendations that match your skills.
+                </Text>
+                <Link href='/resumes/edit'>
+                    <Button size='sm' variant='outline'>
+                        <FaFile />
+                        Create a resume
+                    </Button>
+                </Link>
+            </HStack>
+        );
+    }
+
+    if (result.recommendations.length === 0) {
+        return (
+            <Text color='fg.muted'>
+                No open postings match your resume right now. Adding skills and experience to your
+                resume helps find matches.
+            </Text>
+        );
+    }
+
+    return (
+        <Stack gap={3} as='ul' aria-label='Recommended jobs'>
+            {result.recommendations.map((job) => (
+                <RecommendationCard key={job.id} job={job} />
+            ))}
+        </Stack>
+    );
+}
+
+/** One recommended posting, with why it fits. */
+function RecommendationCard({ job }: { job: RecommendedJob }) {
+    return (
+        <Card.Root size='sm' as='li'>
+            <Card.Body gap={2}>
+                <HStack justify='space-between' align='start' gap={2}>
+                    <Stack gap={0}>
+                        {/* Not a heading: the listing below finds
+                                postings by their title headings. */}
+                        <Text fontWeight='semibold'>{job.title}</Text>
+                        <Text textStyle='xs' color='fg.muted'>
+                            {job.company}
+                        </Text>
+                    </Stack>
+                    <HStack gap={1} flexShrink={0}>
+                        <Badge colorPalette={job.match === 'Strong' ? 'green' : 'blue'}>
+                            {job.match} match
+                        </Badge>
+                        <Badge colorPalette={jobTypeColorPalette[job.job_type] ?? 'gray'}>
+                            {job.job_type}
+                        </Badge>
+                    </HStack>
+                </HStack>
+                <Text textStyle='sm'>
+                    <Text as='span' fontWeight='medium'>
+                        Why it matches your profile:{' '}
+                    </Text>
+                    {job.reason}
+                </Text>
+                <HStack justify='space-between' wrap='wrap' gap={2}>
+                    <HStack gap={4} color='fg.muted' textStyle='sm'>
+                        <HStack gap={1}>
+                            <FaLocationDot />
+                            {job.location}
+                        </HStack>
+                        {job.deadline && (
+                            <HStack gap={1}>
+                                <FaCalendarXmark />
+                                Apply by {formatDeadline(job.deadline)}
+                            </HStack>
+                        )}
+                    </HStack>
+                    <Link href={`/jobs/${job.id}`}>
+                        <Button variant='outline' size='xs'>
+                            See posting
+                            <FaArrowRight />
+                        </Button>
+                    </Link>
+                </HStack>
             </Card.Body>
         </Card.Root>
     );

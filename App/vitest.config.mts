@@ -14,11 +14,11 @@ export default defineConfig({
     test: {
         include: ['tests/unit/**/*.test.ts'],
         environment: 'node',
-        // `npm run test:coverage`: a summary in the log and an HTML report in coverage/.
+        // `npm run test:coverage`: lcov for SonarQube Cloud, text for the log.
         coverage: {
             provider: 'v8',
             include: ['src/**/*.{ts,tsx}'],
-            reporter: ['text-summary', 'html'],
+            reporter: ['text-summary', 'lcov'],
         },
     },
 });

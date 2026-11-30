@@ -16,8 +16,14 @@ jobs:
     build:
         name: Lint, static analysis, unit tests and build
         runs-on: ubuntu-latest
+        env:
+            # Read by the SonarQube Cloud step below, which is skipped when unset.
+            SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         steps:
             - uses: actions/checkout@v4
+              with:
+                  # SonarQube Cloud needs the full history to tell new code from old.
+                  fetch-depth: 0
 
             - name: Set up Node.js
               uses: actions/setup-node@v4
@@ -53,18 +59,18 @@ jobs:
                   retention-days: 30
 
             # Vitest unit tests in App/tests/unit; no browser or database needed.
-            # Prints a coverage summary and writes an HTML coverage report.
+            # Writes App/coverage/lcov.info for SonarQube Cloud.
             - name: Unit tests with coverage
               run: npm run test:coverage
 
-            - name: Upload coverage report
-              if: ${{ !cancelled() }}
-              uses: actions/upload-artifact@v4
+            # Bugs, vulnerabilities, code smells, duplication and coverage on the
+            # SonarQube Cloud dashboard, with a quality gate. Configured in
+            # sonar-project.properties; needs the SONAR_TOKEN secret.
+            - name: SonarQube Cloud scan
+              if: ${{ env.SONAR_TOKEN != '' }}
+              uses: SonarSource/sonarqube-scan-action@v8
               with:
-                  name: coverage-report
-                  path: App/coverage/
-                  retention-days: 30
-                  if-no-files-found: ignore
+                  projectBaseDir: .
 
             - name: Build
               # The Supabase values are read at build time by the client

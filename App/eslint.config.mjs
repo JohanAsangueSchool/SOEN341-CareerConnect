@@ -6,8 +6,9 @@ import sonarjs from "eslint-plugin-sonarjs";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Static analysis (section 5.3): SonarSource's rules (eslint-plugin-sonarjs)
-  // for bugs, vulnerabilities, code smells and maintainability.
+  // Static analysis (section 5.3): SonarSource's rules for bugs, vulnerabilities,
+  // code smells and maintainability, the same rules SonarQube Cloud runs on
+  // JavaScript and TypeScript.
   sonarjs.configs.recommended,
   {
     rules: {

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { toaster } from '@/components/ui/toaster';
+import { useUserProfile } from '@/contexts/user_profile';
 import { createClientSupabase } from '@/lib/supabase/client';
 import { validRequestStatus } from '@/utils/function';
 
@@ -19,6 +20,7 @@ type NotificationType = {
 };
 
 export default function NotificationsPage() {
+    const isWorker = useUserProfile()?.account_type === 'Worker';
     const [notifications, setNotifications] = useState<NotificationType[]>([]);
     const [loading, setLoading] = useState(true);
     const [updating, setUpdating] = useState(false);
@@ -27,6 +29,9 @@ export default function NotificationsPage() {
         const supabase = createClientSupabase();
 
         try {
+            // Adds reminders for saved jobs closing soon (US-23) before listing
+            if (isWorker) await supabase.rpc('create_deadline_reminders');
+
             const { data, error, status } = await supabase
                 .from('notifications')
                 .select('id, type, title, message, link, read_at, created_at')

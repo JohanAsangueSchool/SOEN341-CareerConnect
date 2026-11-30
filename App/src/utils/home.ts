@@ -77,3 +77,30 @@ export function greeting(now: Date = new Date()) {
     if (hour < 18) return 'Good afternoon';
     return 'Good evening';
 }
+
+// Local `YYYY-MM-DD` of a date
+function dayKey(date: Date) {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+}
+
+// Applications submitted on each of the last `days` days (local time), oldest first, today last
+export function dailyActivity(
+    applications: { applied_at: string }[],
+    days = 30,
+    now: Date = new Date(),
+) {
+    const counts = new Map<string, number>();
+    applications.forEach(({ applied_at }) => {
+        const key = dayKey(new Date(applied_at));
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    });
+
+    return Array.from({ length: days }, (_, index) => {
+        const date = new Date(now);
+        date.setDate(now.getDate() - (days - 1 - index));
+        const key = dayKey(date);
+        return { date: key, count: counts.get(key) ?? 0 };
+    });
+}

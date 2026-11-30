@@ -23,6 +23,7 @@ import {
     FaFile,
 } from 'react-icons/fa6';
 
+import { StatusBreakdownCard } from '@/components/status_breakdown_card';
 import { toaster } from '@/components/ui/toaster';
 import { useUserProfile } from '@/contexts/user_profile';
 import { getSavedJobs, getUserApplications, getUserResumes } from '@/lib/supabase/apis';
@@ -33,11 +34,12 @@ import { validRequestStatus } from '@/utils/function';
 import {
     daysUntil,
     greeting,
-    statusBreakdown,
     summarizeApplications,
     upcomingDeadlines,
 } from '@/utils/home';
 import { formatDeadline, today } from '@/utils/jobs';
+
+import { RecruiterDashboard } from './recruiter-dashboard';
 
 type HomeApplication = {
     id: string;
@@ -62,7 +64,8 @@ type HomeResume = { id: string; status: string };
 export default function HomePage() {
     const userProfile = useUserProfile();
 
-    return userProfile?.account_type === 'Worker' ? <WorkerHome /> : <main></main>;
+    // Recruiters land on their dashboard; /dashboard redirects here
+    return userProfile?.account_type === 'Recruiter' ? <RecruiterDashboard /> : <WorkerHome />;
 }
 
 function WorkerHome() {
@@ -218,70 +221,6 @@ function WorkerSummary({
                 </Card.Root>
             )}
         </>
-    );
-}
-
-function StatusBreakdownCard({ counts, total }: { counts: Record<string, number>; total: number }) {
-    const breakdown = statusBreakdown(counts);
-
-    return (
-        <Card.Root size='sm'>
-            <Card.Header>
-                <Heading as='h2' textStyle='lg'>
-                    Application pipeline
-                </Heading>
-                <Text color='fg.muted' textStyle='sm'>
-                    Where your {total} {total === 1 ? 'application stands' : 'applications stand'}
-                </Text>
-            </Card.Header>
-            <Card.Body gap={3}>
-                {total === 0 ? (
-                    <Text color='fg.muted' textStyle='sm'>
-                        Applications you submit will be tracked here.
-                    </Text>
-                ) : (
-                    <>
-                        <HStack
-                            gap='2px'
-                            height='3'
-                            rounded='full'
-                            overflow='hidden'
-                            role='img'
-                            aria-label={breakdown
-                                .map(({ status, count }) => `${count} ${status}`)
-                                .join(', ')}
-                        >
-                            {breakdown.map(({ status, count, percent }) => (
-                                <Box
-                                    key={status}
-                                    height='full'
-                                    width={`${percent}%`}
-                                    bg={`${applicationStatusColorPalette[status] ?? 'gray'}.solid`}
-                                    title={`${status}: ${count} (${Math.round(percent)}%)`}
-                                />
-                            ))}
-                        </HStack>
-                        <HStack gap={4} wrap='wrap' textStyle='sm'>
-                            {breakdown.map(({ status, count }) => (
-                                <HStack key={status} gap={2}>
-                                    <Box
-                                        boxSize='2.5'
-                                        rounded='full'
-                                        bg={`${applicationStatusColorPalette[status] ?? 'gray'}.solid`}
-                                    />
-                                    <Text>
-                                        {status}{' '}
-                                        <Text as='span' color='fg.muted'>
-                                            {count}
-                                        </Text>
-                                    </Text>
-                                </HStack>
-                            ))}
-                        </HStack>
-                    </>
-                )}
-            </Card.Body>
-        </Card.Root>
     );
 }
 

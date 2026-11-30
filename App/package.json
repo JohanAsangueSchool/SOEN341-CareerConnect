@@ -8,7 +8,8 @@
         "start": "next start",
         "lint": "eslint",
         "test": "playwright test",
-        "test:ui": "playwright test --ui"
+        "test:ui": "playwright test --ui",
+        "test:unit": "vitest run"
     },
     "dependencies": {
         "@chakra-ui/react": "^3.37.0",
@@ -41,6 +42,7 @@
         "prettier": "^3.9.9",
         "prettier-plugin-tailwindcss": "^0.8.1",
         "tailwindcss": "^4",
-        "typescript": "^5"
+        "typescript": "^5",
+        "vitest": "^4.1.12"
     }
 }

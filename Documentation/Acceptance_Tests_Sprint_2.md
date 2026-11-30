@@ -7,7 +7,7 @@ Every criterion has an automated test in `App/tests/` (Playwright), which runs o
 
 **Status:** **Pass** = test passes · **Built, not run yet** = feature and test written, waiting for the first CI run · **Not met** = built but behaves differently · **Not built** = feature does not exist yet. Not met and Not built tests are expected failures (`test.fail()`).
 
-**Summary (105 criteria):** 91 Pass · 12 Built, not run yet · 2 Not built. Built, not run yet: US-07, US-11, US-12, US-22 – US-24 (they need the notifications from `feature/notification-reminder` and `App/supabase/migrations/20261116000001_notifications_and_deadlines.sql` in the database). Not built: AC-09.2, AC-10.2.
+**Summary (105 criteria):** 91 Pass · 13 Built, not run yet · 1 Not built. Built, not run yet: US-07, US-11, US-12, US-22 – US-24 (they need the notifications from `feature/notification-reminder` and `App/supabase/migrations/20261116000001_notifications_and_deadlines.sql` in the database), AC-09.2. Not built: AC-10.2.
 
 ## Running the tests
 
@@ -22,6 +22,8 @@ npx playwright show-report
 `App/.env` needs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and the test accounts
 `E2E_WORKER_EMAIL`, `E2E_WORKER_PASSWORD`, `E2E_WORKER_FIRST_NAME`, `E2E_WORKER_LAST_NAME`,
 `E2E_RECRUITER_EMAIL`, `E2E_RECRUITER_PASSWORD` (logins in #testing). On GitHub the same names are repository secrets. `GEMINI_API_KEY` (optional, free from Google AI Studio) enables the AI features (cover letter, resume feedback, job recommendations); their tests AC-13.2, AC-25.2, AC-25.3 and AC-26.2 are skipped without it.
+
+The unit tests (Vitest, `App/tests/unit/`) need no accounts or browser: `npm run test:unit`. CI runs them in the *Lint, unit tests and build* job.
 
 ## Sign-in and access control
 
@@ -143,7 +145,7 @@ npx playwright show-report
 | ID | Criterion | Status | Test |
 |---|---|---|---|
 | AC-09.1 | Recruiter sees each applicant's name and contact details | Pass | `candidates.spec.ts` |
-| AC-09.2 | Recruiter can open an applicant's full profile | Not built | `candidates.spec.ts` |
+| AC-09.2 | Recruiter can open an applicant's full profile | Built, not run yet | `dashboard.spec.ts` |
 
 ## US-10 — Application review and feedback
 

@@ -107,3 +107,15 @@ export function closingSoon<T extends { status: string; application_deadline: st
         )
         .sort((a, b) => a.application_deadline!.localeCompare(b.application_deadline!));
 }
+
+type ApplicantName = { first_name: string; last_name: string } | null | undefined;
+
+// The applicant's full name, or a placeholder when their profile could not be read
+export function applicantName(applicant: ApplicantName) {
+    const name = [applicant?.first_name, applicant?.last_name]
+        .map((part) => part?.trim())
+        .filter(Boolean)
+        .join(' ');
+
+    return name || 'Unknown applicant';
+}

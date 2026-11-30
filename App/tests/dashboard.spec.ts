@@ -7,6 +7,7 @@ import { RECRUITER_STATE, WORKER_STATE, applyWithResume, uniqueTitle, worker } f
  * US-18 — Posting Management (AC-18.1 … AC-18.4)
  * US-19 — Applications Filter and Candidates Review (AC-19.1, AC-19.2)
  * US-10 — Application Status Update (AC-10.3)
+ * US-09 — Candidates Review (AC-09.2)
  *
  * The tests run in order against one posting created in beforeAll, which the
  * Worker applies to for real so the dashboard has an application to show.
@@ -224,6 +225,29 @@ test('AC-19.2 applications can be filtered by submission date', async ({ page })
 
     await dateFilter.selectOption('30d');
     await expect(applicantCard(card)).toBeVisible();
+});
+
+test('AC-09.2 a Recruiter can open the full profile of an applicant', async ({ page, browser }) => {
+    await openDashboard(page);
+    const card = postingCard(page);
+    await expandApplications(card);
+
+    await applicantCard(card).getByRole('link', { name: 'View profile' }).click();
+
+    await expect(page).toHaveURL(/\/dashboard\/applications\/[^/]+$/);
+    await expect(page.getByRole('heading', { name: worker.fullName, level: 1 })).toBeVisible();
+    // The layout and the page each have a <main>, so the checks target the
+    // elements themselves: the mailto link and the "posting · company" line.
+    await expect(page.getByRole('link', { name: worker.email })).toBeVisible();
+    await expect(page.getByText(`${title} · E2E Test Company`)).toBeVisible();
+    // The application was sent with a resume, which opens on its own page.
+    await expect(page.getByRole('link', { name: 'View resume' })).toBeVisible();
+
+    // The page is for Recruiters only; a Worker is sent back to the home page.
+    const seeker = await openPage(browser, WORKER_STATE);
+    await seeker.goto(page.url());
+    await expect(seeker).toHaveURL('/');
+    await seeker.context().close();
 });
 
 test('AC-18.2 / AC-18.3 an archived posting moves to the archived list and is hidden from Workers', async ({

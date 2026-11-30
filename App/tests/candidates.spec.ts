@@ -9,14 +9,15 @@ import {
 } from './helpers';
 
 /**
- * US-09 — Candidate Profile & Resume Viewer (AC-09.1, AC-09.2)
+ * US-09 — Candidate Profile & Resume Viewer (AC-09.1)
  * US-10 — Application Review & Feedback (AC-10.1, AC-10.2)
  * US-14 — Candidate Search (AC-14.1, AC-14.2)
  * US-15 — Favorite Candidates (AC-15.1, AC-15.2)
  *
  * AC-09.1 and AC-10.1 read the Recruiter's applications page and need the
- * Worker to have applied to one of the Recruiter's postings. AC-09.2 and
- * AC-10.2 cover features that are not built yet and are expected failures.
+ * Worker to have applied to one of the Recruiter's postings. AC-10.2 covers a
+ * feature that is not built yet and is an expected failure. AC-09.2 (full
+ * applicant profile) is in dashboard.spec.ts.
  * AC-14.x and AC-15.x search for the shared Worker and always leave them out
  * of the Recruiter's favorites.
  * See Documentation/Acceptance_Tests_Sprint_2.md.
@@ -35,17 +36,6 @@ test('AC-09.1 a Recruiter sees the name and contact details of each applicant', 
     await expect(card).toBeVisible();
     await expect(card).toContainText(worker.email);
     await expect(card).toContainText(/\d{3}-\d{3}-\d{4}/);
-});
-
-test('AC-09.2 a Recruiter can open the full profile of an applicant', async ({ page }) => {
-    test.fail();
-
-    await page.goto('/applications');
-    await workerApplicationCard(page)
-        .getByRole('link', { name: 'View profile' })
-        .click({ timeout: NOT_BUILT_TIMEOUT });
-
-    await expect(page.getByRole('heading', { name: worker.fullName })).toBeVisible();
 });
 
 test('AC-10.1 each application received can be set to any of the agreed statuses', async ({

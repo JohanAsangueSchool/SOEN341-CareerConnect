@@ -11,10 +11,10 @@ defaults:
         working-directory: App
 
 jobs:
-    # Lint and build need no credentials, so this job is the gate that always
-    # runs on a pull request.
+    # Lint, unit tests and build need no credentials, so this job is the gate
+    # that always runs on a pull request.
     build:
-        name: Lint and build
+        name: Lint, unit tests and build
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -31,6 +31,10 @@ jobs:
 
             - name: Lint
               run: npm run lint
+
+            # Vitest unit tests in App/tests/unit; no browser or database needed.
+            - name: Unit tests
+              run: npm run test:unit
 
             - name: Build
               # The Supabase values are read at build time by the client

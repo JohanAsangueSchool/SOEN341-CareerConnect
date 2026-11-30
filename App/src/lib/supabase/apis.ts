@@ -292,6 +292,30 @@ export async function getApplicationResume(client: SupabaseClient, applicationId
     };
 }
 
+// One application to the current recruiter's postings, with the applicant's profile.
+// The resume sent with it has its own page (getApplicationResume).
+export async function getRecruiterApplication(client: SupabaseClient, id: string) {
+    const claims = await client.auth.getClaims();
+
+    // The inner join returns nothing when the posting belongs to another recruiter
+    const { data, error, status } = await client
+        .from('applications')
+        .select(`id, job_id, user_id, resume_id, status, applied_at, jobs!inner (title, company)`)
+        .eq('id', id)
+        .eq('jobs.recruiter_id', claims?.data?.claims.sub)
+        .single();
+
+    if (error || !data) return { data: null, error, status };
+
+    const { data: applicant } = await client
+        .from('profiles')
+        .select(`first_name, last_name, email, phone, postal_code, avatar_url`)
+        .eq('id', data.user_id)
+        .maybeSingle();
+
+    return { data: { ...data, applicant: applicant ?? null }, error: null, status };
+}
+
 // Saved jobs: row security only returns the current Worker's own rows
 export async function isJobSaved(client: SupabaseClient, jobId: string) {
     const { data, error, status } = await client

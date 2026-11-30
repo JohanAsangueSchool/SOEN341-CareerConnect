@@ -70,9 +70,10 @@ export default function MainLayout({ children }: LayoutProps<'/'>) {
     ) : (
         <UserProfileProvider userProfile={userProfile} setUserProfile={setUserProfile}>
             <MainLayoutHeader supabase={supabase} userProfile={userProfile} />
-            <main className='flex h-full max-h-full min-h-80 flex-1 flex-col overflow-auto'>
+            {/* Each page renders its own <main>, so this wrapper is a div to keep one main landmark */}
+            <div className='flex h-full max-h-full min-h-80 flex-1 flex-col overflow-auto'>
                 {children}
-            </main>
+            </div>
         </UserProfileProvider>
     );
 }

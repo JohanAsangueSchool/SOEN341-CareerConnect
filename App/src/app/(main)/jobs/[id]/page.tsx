@@ -40,7 +40,6 @@ type JobDetailType = {
     salary_min: number | null;
     salary_max: number | null;
     status: string;
-    application_deadline: string | null;
     recruiter_id: string | null;
     created_at: string;
     application_deadline: string | null;

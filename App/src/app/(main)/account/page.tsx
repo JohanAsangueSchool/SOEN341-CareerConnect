@@ -13,6 +13,7 @@ import {
     Portal,
     Spinner,
     Text,
+    Textarea,
 } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Concert_One } from 'next/font/google';
@@ -40,6 +41,9 @@ const fieldLabels: { [k in keyof accountFormSchemaType]: string } = {
     email: 'Email',
     phone: 'Phone',
     postal_code: 'Postal Code',
+    city: 'City',
+    field: 'Field',
+    bio: 'Bio',
 };
 
 const fieldHelpers: { [k in keyof accountFormSchemaType]?: string } = {
@@ -222,7 +226,9 @@ function AccountInformation() {
                     <Card.Root key={key} size='sm'>
                         <Card.Body>
                             <Card.Title>{fieldLabels[key]}</Card.Title>
-                            <Card.Description textStyle='md'>{userProfile[key]}</Card.Description>
+                            <Card.Description textStyle='md' whiteSpace='pre-wrap'>
+                                {userProfile[key] || '-'}
+                            </Card.Description>
                         </Card.Body>
                     </Card.Root>
                 ))}
@@ -241,7 +247,11 @@ function AccountInformation() {
                     <Card.Body>
                         <Field.Root invalid={!!errors[key]}>
                             <Field.Label>{fieldLabels[key]}</Field.Label>
-                            <Input type={fieldTypes[key] ?? 'text'} {...register(key)} />
+                            {key === 'bio'? (
+                                <Textarea rows = {4} {...register(key)}/>
+                            ) : (
+                                <Input type = {fieldTypes[key] ?? 'text'} {...register(key)}/>
+                            )}
                             {fieldHelpers[key] && (
                                 <Field.HelperText>{fieldHelpers[key]}</Field.HelperText>
                             )}

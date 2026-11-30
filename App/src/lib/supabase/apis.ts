@@ -4,7 +4,7 @@ export async function getUserProfile(client: SupabaseClient) {
     const claims = await client.auth.getClaims();
     const { data, error, status } = await client
         .from('profiles')
-        .select(`first_name, last_name, email, phone, postal_code, account_type, avatar_url`)
+        .select(`first_name, last_name, email, phone, postal_code, account_type, avatar_url, city, field, bio`)
         .eq('id', claims?.data?.claims.sub)
         .single();
 

@@ -16,7 +16,7 @@ export const RESUME_FILE_TYPES = [
 ];
 export const RESUME_FILE_MAX_BYTES = 5 * 1024 * 1024;
 
-const PROFILE_FIELDS = `first_name, last_name, email, phone, postal_code, account_type, avatar_url`;
+const PROFILE_FIELDS = `first_name, last_name, email, phone, postal_code, account_type, avatar_url, city, field, bio`;
 
 /** Throws a readable error when a file has the wrong type or is too large. */
 export function checkFile(file: File, types: string[], maxBytes: number, kind: string) {

@@ -10,7 +10,7 @@ To get help reading the Sprint 4 requirements and checking which features were a
 
 **Prompt**
 
-"Use Claude in Chrome to check features for Sprint 4", then "I believe feature 6 is already done since last sprint. Please confirm" and "Build US-26, then do feature 3 and then feature 2. Pause before every feature is started."
+Asked AI to help review the Sprint 4 requirements and check which features were already built.
 
 **AI-Suggested Content**
 
@@ -45,7 +45,7 @@ To get help documenting how our three AI features are validated: resume feedback
 
 **Prompt**
 
-"Validate and document US-26, then pause."
+Asked AI to help validate and document the AI features.
 
 **AI-Suggested Content**
 
@@ -80,7 +80,7 @@ To get help building the missing part of Feature 3: a Worker picks one of their 
 
 **Prompt**
 
-"Plan this with me", then my answers to its design questions, and "Start working on 3 as tests run for the PR."
+Asked AI to help plan and build resume attachment for job applications.
 
 **AI-Suggested Content**
 
@@ -116,7 +116,7 @@ To get help writing unit tests for my features (resume files, saved jobs, candid
 
 **Prompt**
 
-"Complete the unit tests then", "Check GitHub, could unit tests be in another branch?" and "Add all tests for the most coverage possible."
+Asked AI to help write unit tests for the app.
 
 **AI-Suggested Content**
 
@@ -151,7 +151,7 @@ To find out why `main` was failing in CI after several pull requests were merged
 
 **Prompt**
 
-"Do I need to do anything for CI on GitHub?" and "OK, check what's wrong."
+Asked AI to help find and fix the CI failures on the main branch.
 
 **AI-Suggested Content**
 

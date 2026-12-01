@@ -85,7 +85,8 @@ function suggestions(dialog: Locator) {
 async function uploadResume(page: Page, name: string, mimeType: string, buffer: Buffer) {
     await page.goto('/resumes');
     await page.locator('input[type="file"]').first().setInputFiles({ name, mimeType, buffer });
-    await expect(page.getByText('Resume uploaded.')).toBeVisible();
+    // Uploading and creating the resume can take a while on the shared test account.
+    await expect(page.getByText('Resume uploaded.')).toBeVisible({ timeout: 20_000 });
 }
 
 /** Creates an Open posting as the Recruiter and returns to the listing. */

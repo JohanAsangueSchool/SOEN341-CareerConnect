@@ -428,3 +428,28 @@ export async function markNotificationsRead(client: SupabaseClient, ids: string[
 
     return { error, status };
 }
+
+export async function getCandidateDetail(client: SupabaseClient, candidateId: string){
+    const [profile, resumes] = await Promise.all([
+        client
+            .from('profiles')
+            .select('first_name, last_name, email, phone, postal_code, avatar_url, city, field,bio')
+            .eq('id', candidateId)
+            .eq('account_type', 'Worker')
+            .maybeSingle(),
+        client
+            .from('resumes')
+            .select(
+                'id, title, summary, education, experience, skills, projects, file_path, file_name, updated_at',
+            )
+            .eq('user_id', candidateId)
+            .neq('status', 'Archived')
+            .order('updated_at', {ascending: false}),
+    ]);
+    return {
+        profile: profile.data,
+        resumes: resumes.data ?? [],
+        error: profile.error ?? resumes.error,
+    };
+}
+

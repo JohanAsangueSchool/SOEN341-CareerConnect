@@ -3,10 +3,13 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
 import {
     RECRUITER_STATE,
     WORKER_STATE,
+    aiBusy,
+    awaitAiAnswer,
     createResume,
     createResumeWithSummary,
     deleteResume,
     resumeCard,
+    skipIfAiBusy,
     uniqueTitle,
 } from './helpers';
 
@@ -66,9 +69,10 @@ async function getFeedback(page: Page, title: string) {
     await resumeCard(page, title).getByRole('button', { name: 'Get AI feedback' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: `AI feedback for ${title}` })).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: 'Suggestions for improvement' })).toBeVisible({
-        timeout: 90_000,
-    });
+    await awaitAiAnswer(
+        dialog,
+        dialog.getByRole('heading', { name: 'Suggestions for improvement' }),
+    );
     return dialog;
 }
 
@@ -138,6 +142,8 @@ async function recommendationsFor(page: Page) {
             .catch(() => {});
     }
 
+    // Still busy after three tries: the free tier is out of quota.
+    skipIfAiBusy(await aiBusy(card));
     return { list, none };
 }
 

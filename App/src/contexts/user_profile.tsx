@@ -10,6 +10,9 @@ export type UserProfileType = {
     postal_code: string;
     account_type: string;
     avatar_url: string;
+    city: string;
+    field: string;
+    bio: string;
 };
 
 const UserProfileContext = createContext<UserProfileType | null>(null);

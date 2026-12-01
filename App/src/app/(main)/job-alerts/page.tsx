@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { toaster } from '@/components/ui/toaster';
 import { useUserProfile } from '@/contexts/user_profile';
 import { createClientSupabase } from '@/lib/supabase/client';
+import { getAvailableJobAlertCategories, toggleSelectedCategory } from '@/utils/jobAlertHelpers';
 
 export default function JobAlertsPage() {
     const userProfile = useUserProfile();
@@ -43,13 +44,9 @@ export default function JobAlertsPage() {
                 if (jobsResult.error) throw jobsResult.error;
                 if (preferencesResult.error) throw preferencesResult.error;
 
-                const availableCategories = [
-                    ...new Set(
-                        (jobsResult.data ?? [])
-                            .map((job) => job.category)
-                            .filter((category): category is string => !!category),
-                    ),
-                ].sort();
+                const availableCategories = getAvailableJobAlertCategories(
+                    (jobsResult.data ?? []).map((job) => job.category),
+                );
 
                 setCategories(availableCategories);
                 setSelectedCategories((preferencesResult.data ?? []).map((item) => item.category));
@@ -95,7 +92,7 @@ export default function JobAlertsPage() {
 
                 if (error) throw error;
 
-                setSelectedCategories((current) => current.filter((item) => item !== category));
+                setSelectedCategories((current) => toggleSelectedCategory(current, category));
             } else {
                 const { error } = await supabase
                     .from('job_alert_preferences')
@@ -103,7 +100,7 @@ export default function JobAlertsPage() {
 
                 if (error) throw error;
 
-                setSelectedCategories((current) => [...current, category]);
+                setSelectedCategories((current) => toggleSelectedCategory(current, category));
             }
         } catch (error) {
             console.error('Failed to update job alert preference:', error);

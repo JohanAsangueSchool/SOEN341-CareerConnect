@@ -5,6 +5,9 @@ on:
         branches: [main, dev]
     pull_request:
         branches: [main, dev]
+    # Run by hand from the Actions tab; this is also the only run that includes
+    # the AI feature evaluation (below).
+    workflow_dispatch:
 
 defaults:
     run:
@@ -159,8 +162,10 @@ jobs:
             # (section 5.4, see Documentation/AI_Features.md). Answers come from
             # a language model, so a failed check is reported, not a build
             # failure: the report keeps every output for a person to read.
+            # Only on a manual run: its 10 Gemini requests would otherwise use
+            # up the free tier's small daily quota on every push.
             - name: AI feature evaluation
-              if: ${{ !cancelled() }}
+              if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
               continue-on-error: true
               env:
                   GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

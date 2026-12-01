@@ -2,6 +2,7 @@ import { type Page, expect, test } from '@playwright/test';
 
 import {
     WORKER_STATE,
+    awaitAiAnswer,
     createResumeWithSummary,
     deleteResume,
     openFirstJob,
@@ -39,8 +40,7 @@ async function generateLetter(page: Page, resumeTitle?: string) {
     await dialog.getByRole('button', { name: 'Generate' }).click();
 
     const letter = dialog.getByLabel('Cover letter');
-    // Up to three free-tier models may be tried, 25 s each.
-    await expect(letter).toBeVisible({ timeout: 90_000 });
+    await awaitAiAnswer(dialog, letter);
     return { jobTitle, text: await letter.inputValue() };
 }
 

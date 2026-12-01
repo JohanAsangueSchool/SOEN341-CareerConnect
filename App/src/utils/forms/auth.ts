@@ -27,7 +27,12 @@ export const signupFormSchema = z.object({
 
 export type signupFormSchemaType = z.infer<typeof signupFormSchema>;
 
-export const accountFormSchema = signupFormSchema.omit({ account_type: true, password: true });
+export const accountFormSchema = signupFormSchema.omit({ account_type: true, password: true })
+.extend({
+    city: z.string().trim().max(100, 'City must be maximum 100 characters.'),
+    field: z.string().trim().max(100, 'Field must be maximum 100 characters.'),
+    bio: z.string().trim().max(500, 'Bio must be maximum 500 characters.'),
+});
 
 export type accountFormSchemaType = z.infer<typeof accountFormSchema>;
 

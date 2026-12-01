@@ -1,5 +1,34 @@
-import { type Locator, type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 import path from 'node:path';
+
+/** What the AI features show when Gemini's free tier is busy or out of its daily quota. */
+const AI_BUSY = /The free AI service is busy right now/;
+
+/**
+ * Waits up to 90 s (three free-tier models, 25 s each) for an AI answer
+ * (`answer`) or the busy message inside `scope`. The free tier allows only a
+ * few requests per model per day; when they run out, the app's failure
+ * handling shows the busy message, which is checked here, and the test is
+ * skipped with that reason instead of failing on a limit outside the app.
+ * Any other error still fails the test.
+ */
+export async function awaitAiAnswer(scope: Locator, answer: Locator) {
+    const busy = scope.getByText(AI_BUSY);
+    await expect(answer.or(busy).first()).toBeVisible({ timeout: 90_000 });
+    skipIfAiBusy(await busy.isVisible());
+}
+
+/** Skips the test when the AI features reported Gemini as busy (see awaitAiAnswer). */
+export function skipIfAiBusy(busy: boolean) {
+    // Skipped, not failed: the free tier's daily quota is outside the app, and
+    // the busy message shown is the expected failure handling.
+    test.skip(busy, 'Gemini free tier is busy or out of quota; the app showed its busy message.');
+}
+
+/** Whether the AI busy message is showing inside `scope`. */
+export function aiBusy(scope: Locator) {
+    return scope.getByText(AI_BUSY).isVisible();
+}
 
 /** Stored sessions produced by auth.setup.ts. */
 export const WORKER_STATE = path.join(__dirname, '.auth', 'worker.json');

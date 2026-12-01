@@ -30,7 +30,7 @@ export async function updateAccount(values: accountFormSchemaType) {
         .from('profiles')
         .update({ ...others, email, updated_at: new Date() })
         .eq('id', userData.user.id)
-        .select(`first_name, last_name, email, phone, postal_code, account_type, avatar_url`)
+        .select(`first_name, last_name, email, phone, postal_code, account_type, avatar_url, city, field, bio`)
         .single();
 
     if (!validRequestStatus(status) || error || !data) {

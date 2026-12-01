@@ -8,6 +8,11 @@ import { toaster } from '@/components/ui/toaster';
 import { useUserProfile } from '@/contexts/user_profile';
 import { createClientSupabase } from '@/lib/supabase/client';
 import { validRequestStatus } from '@/utils/function';
+import {
+    getToggledReadAt,
+    markAllNotificationsAsRead,
+    updateNotificationReadAt,
+} from '@/utils/notificationHelpers';
 
 type NotificationType = {
     id: string;
@@ -65,7 +70,7 @@ export default function NotificationsPage() {
 
     async function toggleReadStatus(notification: NotificationType) {
         const supabase = createClientSupabase();
-        const newReadAt = notification.read_at ? null : new Date().toISOString();
+        const newReadAt = getToggledReadAt(notification.read_at);
 
         const { error } = await supabase
             .from('notifications')
@@ -83,9 +88,7 @@ export default function NotificationsPage() {
         }
 
         setNotifications((current) =>
-            current.map((item) =>
-                item.id === notification.id ? { ...item, read_at: newReadAt } : item,
-            ),
+            updateNotificationReadAt(current, notification.id, newReadAt),
         );
     }
 
@@ -108,12 +111,7 @@ export default function NotificationsPage() {
                 closable: true,
             });
         } else {
-            setNotifications((current) =>
-                current.map((notification) => ({
-                    ...notification,
-                    read_at: notification.read_at ?? now,
-                })),
-            );
+            setNotifications((current) => markAllNotificationsAsRead(current, now));
         }
 
         setUpdating(false);

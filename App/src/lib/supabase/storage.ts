@@ -37,8 +37,8 @@ async function currentUserId(client: SupabaseClient) {
 
 /** A unique object path in the user's folder that keeps the file's extension. */
 function objectPath(userId: string, fileName: string) {
-    const extension = fileName.includes('.') ? fileName.split('.').pop()!.toLowerCase() : '';
-    return `${userId}/${crypto.randomUUID()}${extension ? `.${extension}` : ''}`;
+    const extension = fileName.includes('.') ? '.' + fileName.split('.').pop()!.toLowerCase() : '';
+    return `${userId}/${crypto.randomUUID()}${extension}`;
 }
 
 /** The object path inside the avatars bucket for a public avatar URL, if it is one. */
@@ -127,14 +127,17 @@ export async function replaceResumeFile(
         .upload(path, file, { contentType: file.type });
     if (upload.error) throw new Error(upload.error.message);
 
-    const { error } = await client
+    const { data, error } = await client
         .from('resumes')
         .update({ file_path: path, file_name: file.name, updated_at: new Date() })
-        .eq('id', resumeId);
+        .eq('id', resumeId)
+        .select('id');
 
-    if (error) {
+    // Row security silently skips a resume that is not the user's own: keep the
+    // previous file then, since the resume still points to it.
+    if (error || !data || data.length === 0) {
         await client.storage.from(RESUME_FILE_BUCKET).remove([path]);
-        throw new Error(error.message);
+        throw new Error(error?.message ?? 'Resume not found.');
     }
     if (previousPath) await client.storage.from(RESUME_FILE_BUCKET).remove([previousPath]);
 }

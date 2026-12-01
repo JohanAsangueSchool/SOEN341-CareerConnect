@@ -31,7 +31,8 @@ export type resumeExperienceSchemaType = z.infer<typeof resumeExperienceSchema>;
 
 export const resumeProjectSchema = z.object({
     title: z.string().trim().min(1, 'Project title is required'),
-    link: z.url(),
+    // Optional: the form starts every project with an empty link.
+    link: z.union([z.literal(''), z.url('Enter a full link, such as https://…')]),
     description: z.string().trim(),
 });
 

@@ -396,7 +396,7 @@ function JobCard({ job, query }: { job: JobCardType; query: string }) {
             </Card.Body>
             <Card.Footer justifyContent='flex-end'>
                 {/* Pass the filters along so the detail page can link back to the same results */}
-                <Link href={`/jobs/${job.id}${query ? `?${query}` : ''}`}>
+                <Link href={query ? `/jobs/${job.id}?${query}` : `/jobs/${job.id}`}>
                     <Button variant='outline' size='sm'>
                         View
                         <FaArrowRight />

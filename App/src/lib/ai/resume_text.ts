@@ -19,9 +19,14 @@ function month(value: string | undefined) {
         : '';
 }
 
+/** `before + value + after` when there is a value, otherwise "". */
+function optional(value: string | undefined, before: string, after = '') {
+    return value ? before + value + after : '';
+}
+
 function period(entry: Entry) {
     const start = month(entry.startMonth);
-    return start ? ` (${start} – ${month(entry.endMonth) || 'present'})` : '';
+    return optional(start, ' (', ` – ${month(entry.endMonth) || 'present'})`);
 }
 
 /** The resume as readable text for the prompt. */
@@ -31,32 +36,30 @@ export function resumeText(resume: ResumeForPrompt) {
 
     const list = (heading: string, lines: string[]) => {
         if (lines.length > 0)
-            sections.push(`${heading}:\n${lines.map((l) => `- ${l}`).join('\n')}`);
+            sections.push(`${heading}:\n${lines.map((line) => '- ' + line).join('\n')}`);
     };
 
     list(
         'Experience',
         resume.experience.map(
             (e) =>
-                `${e.position} at ${e.establishment}${period(e)}${e.description ? `: ${e.description}` : ''}`,
+                `${e.position} at ${e.establishment}${period(e)}${optional(e.description, ': ')}`,
         ),
     );
     list(
         'Education',
         resume.education.map(
-            (e) =>
-                `${e.program}, ${e.establishment}${period(e)}${e.description ? `: ${e.description}` : ''}`,
+            (e) => `${e.program}, ${e.establishment}${period(e)}${optional(e.description, ': ')}`,
         ),
     );
     list(
         'Skills',
-        resume.skills.map((s) => `${s.name}${s.description ? `: ${s.description}` : ''}`),
+        resume.skills.map((s) => `${s.name}${optional(s.description, ': ')}`),
     );
     list(
         'Projects',
         resume.projects.map(
-            (p) =>
-                `${p.title}${p.link ? ` (${p.link})` : ''}${p.description ? `: ${p.description}` : ''}`,
+            (p) => `${p.title}${optional(p.link, ' (', ')')}${optional(p.description, ': ')}`,
         ),
     );
 

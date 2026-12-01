@@ -125,6 +125,14 @@ export function resumeCard(page: Page, title: string): Locator {
  */
 export const NOT_BUILT_TIMEOUT = 3_000;
 
+/**
+ * How long a test waits for a resume file to be uploaded, replaced or deleted.
+ * The shared Worker account keeps every resume sent with an application (they
+ * can't be deleted), so its resume page grows with each test run and a file
+ * change can take well over the default 5 seconds.
+ */
+export const STORAGE_TIMEOUT = 30_000;
+
 /** Opens the first posting on the job listing and waits for its detail page. */
 export async function openFirstJob(page: Page) {
     await page.goto('/jobs');

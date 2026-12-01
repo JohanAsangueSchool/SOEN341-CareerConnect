@@ -2,6 +2,7 @@ import { type Page, expect, test } from '@playwright/test';
 
 import {
     RECRUITER_STATE,
+    STORAGE_TIMEOUT,
     WORKER_STATE,
     createResume,
     resumeCard,
@@ -63,7 +64,7 @@ async function deleteResume(page: Page, title: string) {
     await page.goto('/resumes');
     await resumeCard(page, title).getByRole('button', { name: 'Delete' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete resume' }).click();
-    await expect(page.getByText('Resume deleted.')).toBeVisible();
+    await expect(page.getByText('Resume deleted.')).toBeVisible({ timeout: STORAGE_TIMEOUT });
 }
 
 /** Opens the feedback dialog for a resume and waits for the AI's answer. */
@@ -142,7 +143,7 @@ test('AC-25.3 an uploaded PDF resume is reviewed from the file', async ({ page }
                 'Skills: Java, Git',
             ]),
         });
-    await expect(page.getByText('Resume uploaded.')).toBeVisible();
+    await expect(page.getByText('Resume uploaded.')).toBeVisible({ timeout: STORAGE_TIMEOUT });
 
     try {
         const dialog = await getFeedback(page, title);

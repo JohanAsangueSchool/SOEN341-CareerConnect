@@ -1,10 +1,28 @@
 name: Run Tests
 
+# Changes that only touch logs, minutes or documentation cannot break the app,
+# so they skip the tests. The acceptance tests run one at a time across every
+# branch (shared test accounts), and these changes otherwise queued 7-minute
+# runs in front of real ones.
 on:
     push:
         branches: [main, dev]
+        paths-ignore:
+            - 'AI_Log/**'
+            - 'Contributions_Log/**'
+            - 'Minutes/**'
+            - 'Documentation/**'
+            - '**/*.md'
+            - '**/*.pdf'
     pull_request:
         branches: [main, dev]
+        paths-ignore:
+            - 'AI_Log/**'
+            - 'Contributions_Log/**'
+            - 'Minutes/**'
+            - 'Documentation/**'
+            - '**/*.md'
+            - '**/*.pdf'
     # Run by hand from the Actions tab; this is also the only run that includes
     # the AI feature evaluation (below).
     workflow_dispatch:

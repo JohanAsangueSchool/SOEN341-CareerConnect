@@ -168,9 +168,14 @@ describe('accountFormSchema', () => {
     const profile = { city: ' Montreal ', field: 'Software', bio: 'Student developer.' };
 
     it('is the sign-up form without the account type and password, plus the profile fields', () => {
-        const { account_type, password, ...account } = validSignup;
-        void account_type;
-        void password;
+        // Built field by field: sonarjs/void-use rejects `void` to drop the unused ones.
+        const account = {
+            first_name: validSignup.first_name,
+            last_name: validSignup.last_name,
+            email: validSignup.email,
+            phone: validSignup.phone,
+            postal_code: validSignup.postal_code,
+        };
 
         expect(accountFormSchema.parse({ ...validSignup, ...profile })).toEqual({
             ...account,

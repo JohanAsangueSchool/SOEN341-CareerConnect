@@ -1,6 +1,7 @@
 // Pure helpers for the Worker home page, kept free of React and Supabase so they can be unit tested
 import { countByStatus } from './dashboard';
 import { ApplicationStatusEnumValues } from './enums';
+import { formatDeadline } from './jobs';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -69,6 +70,14 @@ export function upcomingDeadlines<T extends SavedJob>(savedJobs: T[], today: str
 // Whole days from `today` to `deadline`, both `YYYY-MM-DD`
 export function daysUntil(deadline: string, today: string) {
     return Math.round((Date.parse(deadline) - Date.parse(today)) / DAY_MS);
+}
+
+// "Today", "Tomorrow" or the date, for a deadline on or after `today` (both `YYYY-MM-DD`)
+export function deadlineLabel(deadline: string, today: string) {
+    const days = daysUntil(deadline, today);
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Tomorrow';
+    return formatDeadline(deadline);
 }
 
 export function greeting(now: Date = new Date()) {

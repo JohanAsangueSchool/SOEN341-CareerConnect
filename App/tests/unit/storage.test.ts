@@ -164,8 +164,12 @@ describe('uploadResumeFile', () => {
 });
 
 describe('replaceResumeFile', () => {
+    // The update returns the resume row it changed; row security returns none
+    // for another user's resume.
+    const updated = { tables: { resumes: { data: [{ id: 'resume-1' }] } } };
+
     it('points the resume at the new file and removes the previous one', async () => {
-        const { client, bucket, callsOn } = mockSupabase({ userId: 'w' });
+        const { client, bucket, callsOn } = mockSupabase({ userId: 'w', ...updated });
 
         await replaceResumeFile(client, 'resume-1', file('new.docx', DOCX), 'w/old.pdf');
 
@@ -181,8 +185,19 @@ describe('replaceResumeFile', () => {
         expect(bucket.remove).toHaveBeenCalledWith(['w/old.pdf']);
     });
 
+    it('keeps the previous file when the resume is not the user’s own', async () => {
+        const { client, bucket } = mockSupabase({ tables: { resumes: { data: [] } } });
+
+        await expect(
+            replaceResumeFile(client, 'resume-1', file('cv.pdf', PDF), 'u/old.pdf'),
+        ).rejects.toThrow('Resume not found.');
+        // Only the new upload is cleaned up; the resume still points to the old file.
+        expect(bucket.remove).toHaveBeenCalledTimes(1);
+        expect(bucket.remove).toHaveBeenCalledWith([uploadedPath(bucket)]);
+    });
+
     it('removes nothing else when the resume had no file', async () => {
-        const { client, bucket } = mockSupabase();
+        const { client, bucket } = mockSupabase(updated);
 
         await replaceResumeFile(client, 'resume-1', file('cv.pdf', PDF), null);
 

@@ -16,7 +16,7 @@
 /playwright-report
 /blob-report
 /playwright/.cache
-tests/.auth
+tests/e2e/.auth
 
 # next.js
 /.next/
@@ -44,3 +44,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+# static analysis
+/static-analysis-report.html
+/duplication-report

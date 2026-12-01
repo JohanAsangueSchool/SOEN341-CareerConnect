@@ -1,0 +1,14 @@
+# Store and check out text files with LF line endings on every OS, so Windows
+# and CI see the same files and Prettier does not report line ending changes.
+* text=auto eol=lf
+
+# Binary files: never convert.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary

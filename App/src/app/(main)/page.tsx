@@ -32,12 +32,12 @@ import { applicationStatusColorPalette } from '@/utils/applications';
 import { ApplicationStatusEnumType } from '@/utils/enums';
 import { validRequestStatus } from '@/utils/function';
 import {
-    daysUntil,
+    deadlineLabel,
     greeting,
     summarizeApplications,
     upcomingDeadlines,
 } from '@/utils/home';
-import { formatDeadline, today } from '@/utils/jobs';
+import { today } from '@/utils/jobs';
 
 import { RecruiterDashboard } from './recruiter-dashboard';
 
@@ -298,7 +298,6 @@ function DeadlinesCard({ savedJobs }: { savedJobs: HomeSavedJob[] }) {
                     <VStack gap={3} align='stretch'>
                         {upcoming.map((saved) => {
                             const deadline = saved.jobs!.application_deadline!;
-                            const days = daysUntil(deadline, todayDate);
 
                             return (
                                 <HStack key={saved.job_id} justify='space-between' gap={3}>
@@ -314,11 +313,7 @@ function DeadlinesCard({ savedJobs }: { savedJobs: HomeSavedJob[] }) {
                                     </Box>
                                     <HStack gap={1} flexShrink={0} textStyle='sm' color='fg.muted'>
                                         <FaCalendar />
-                                        {days === 0
-                                            ? 'Today'
-                                            : days === 1
-                                              ? 'Tomorrow'
-                                              : formatDeadline(deadline)}
+                                        {deadlineLabel(deadline, todayDate)}
                                     </HStack>
                                 </HStack>
                             );

@@ -23,6 +23,15 @@ import { createClientSupabase } from '@/lib/supabase/client';
 /** How long typing has to pause before the search runs. */
 const SEARCH_DELAY_MS = 300;
 
+/** The most candidates the search_candidates database function returns. */
+const MAX_CANDIDATES = 50;
+
+/** "3 candidates", "1 candidate", or a note that the list was cut off. */
+function resultCountLabel(count: number) {
+    if (count === MAX_CANDIDATES) return `Showing the first ${MAX_CANDIDATES} candidates.`;
+    return count === 1 ? '1 candidate' : `${count} candidates`;
+}
+
 export default function CandidatesPage() {
     const [search, setSearch] = useState('');
     const [results, setResults] = useState<{ search: string; candidates: CandidateType[] }>();
@@ -107,9 +116,7 @@ export default function CandidatesPage() {
                     aria-busy={stale}
                 >
                     <Text textStyle='sm' color='fg.muted'>
-                        {results.candidates.length === 50
-                            ? 'Showing the first 50 candidates.'
-                            : `${results.candidates.length} candidate${results.candidates.length === 1 ? '' : 's'}`}
+                        {resultCountLabel(results.candidates.length)}
                     </Text>
                     {results.candidates.map((candidate) => (
                         <CandidateCard key={candidate.id} candidate={candidate} />

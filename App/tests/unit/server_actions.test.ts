@@ -243,12 +243,29 @@ describe('resume editor actions', () => {
     });
 
     it('updateResume saves the changes with a new update time', async () => {
-        const { callsOn } = withClient();
+        const { callsOn } = withClient({ tables: { resumes: { data: [{ id: 'r-1' }] } } });
 
         await expect(updateResume('r-1', resume)).rejects.toThrow('redirect:/resumes');
         const [update, eq] = callsOn('resumes');
         expect(update).toEqual(['update', { ...resume, updated_at: expect.any(Date) }]);
         expect(eq).toEqual(['eq', 'id', 'r-1']);
+    });
+
+    it("updateResume reports another user's resume as not found instead of saving nothing", async () => {
+        // Row security skips the row without an error, so nothing comes back.
+        withClient({ tables: { resumes: { data: [] } } });
+
+        await expect(updateResume('r-other', resume)).rejects.toThrow('Resume not found.');
+        expect(navigation.redirect).not.toHaveBeenCalled();
+    });
+
+    it('createResume and updateResume check the fields on the server', async () => {
+        const { callsOn } = withClient();
+
+        await expect(createResume({ ...resume, title: '' })).rejects.toThrow();
+        await expect(updateResume('r-1', { ...resume, title: '' })).rejects.toThrow();
+        // Nothing reaches the database.
+        expect(callsOn('resumes')).toEqual([]);
     });
 
     it('updateResume throws a database error', async () => {
@@ -336,8 +353,21 @@ describe('posting editor actions', () => {
         await expect(createJob(job)).rejects.toMatchObject({ message: 'denied' });
     });
 
+    it("updateJob reports another recruiter's posting as not found", async () => {
+        jobsResult({ data: [] });
+
+        await expect(updateJob('j-other', job)).rejects.toThrow('Job posting not found.');
+        expect(navigation.redirect).not.toHaveBeenCalled();
+    });
+
+    it("postJob reports another recruiter's posting as not found", async () => {
+        jobsResult({ data: [] });
+
+        await expect(postJob('j-other')).rejects.toThrow('Job posting not found.');
+    });
+
     it('updateJob saves the checked changes to that posting', async () => {
-        const { callsOn } = jobsResult({});
+        const { callsOn } = jobsResult({ data: [{ id: 'j-1' }] });
 
         await expect(updateJob('j-1', job)).rejects.toThrow('redirect:/jobs');
         expect(callsOn('jobs').slice(0, 2)).toEqual([
@@ -353,7 +383,7 @@ describe('posting editor actions', () => {
     });
 
     it('postJob opens a draft without leaving the page', async () => {
-        const { callsOn } = jobsResult({});
+        const { callsOn } = jobsResult({ data: [{ id: 'j-1' }] });
 
         await postJob('j-1');
 

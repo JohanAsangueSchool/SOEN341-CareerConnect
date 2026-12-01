@@ -4,8 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { createServerSupabase } from '@/lib/supabase/server';
-import { resumeSchemaType } from '@/utils/forms/resumes';
+import { resumeSchema, resumeSchemaType } from '@/utils/forms/resumes';
 import { validRequestStatus } from '@/utils/function';
+
+// Server Actions can be called with any payload, so the values are checked
+// again here: only the resume's own fields reach the database.
 
 export async function createResume(values: resumeSchemaType) {
     const supabase = await createServerSupabase();
@@ -15,7 +18,7 @@ export async function createResume(values: resumeSchemaType) {
     const { error, status } = await supabase
         .from('resumes')
         .insert({
-            ...values,
+            ...resumeSchema.parse(values),
             user_id: user_id,
         })
         .select();
@@ -29,16 +32,18 @@ export async function createResume(values: resumeSchemaType) {
 export async function updateResume(resume_id: string, values: resumeSchemaType) {
     const supabase = await createServerSupabase();
 
-    const { error, status } = await supabase
+    const { data, error, status } = await supabase
         .from('resumes')
         .update({
-            ...values,
+            ...resumeSchema.parse(values),
             updated_at: new Date(),
         })
         .eq('id', resume_id)
-        .select();
+        .select('id');
 
     if (!validRequestStatus(status) || error) throw error;
+    // Row security silently skips resumes that are not the user's own.
+    if (!data || data.length === 0) throw new Error('Resume not found.');
 
     revalidatePath('/resumes', 'layout');
     redirect('/resumes');

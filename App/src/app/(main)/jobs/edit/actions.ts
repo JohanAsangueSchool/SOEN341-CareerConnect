@@ -30,13 +30,15 @@ export async function createJob(values: jobSchemaType) {
 export async function updateJob(job_id: string, values: jobSchemaType) {
     const supabase = await createServerSupabase();
 
-    const { error, status } = await supabase
+    const { data, error, status } = await supabase
         .from('jobs')
         .update(jobSchema.parse(values))
         .eq('id', job_id)
-        .select();
+        .select('id');
 
     if (!validRequestStatus(status) || error) throw error;
+    // Row security silently skips postings of other recruiters.
+    if (!data || data.length === 0) throw new Error('Job posting not found.');
 
     revalidatePath('/jobs', 'layout');
     redirect('/jobs');
@@ -44,17 +46,7 @@ export async function updateJob(job_id: string, values: jobSchemaType) {
 
 // Publishes a draft so Workers can see and apply to it
 export async function postJob(job_id: string) {
-    const supabase = await createServerSupabase();
-
-    const { error, status } = await supabase
-        .from('jobs')
-        .update({ status: 'Open' })
-        .eq('id', job_id)
-        .select();
-
-    if (!validRequestStatus(status) || error) throw error;
-
-    revalidatePath('/jobs', 'layout');
+    await setJobStatus(job_id, 'Open');
 }
 
 // RLS only lets recruiters update their own postings and silently skips the rest

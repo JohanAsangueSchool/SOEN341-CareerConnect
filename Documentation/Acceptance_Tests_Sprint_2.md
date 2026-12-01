@@ -1,7 +1,7 @@
 # Acceptance Tests — Sprint 2
 
 Each user story has acceptance criteria. A story is complete when its criteria pass.
-Every criterion has an automated test in `App/tests/` (Playwright), which runs on GitHub on every push and pull request. Every story has at least two tests; CI fails if one drops below that.
+Every criterion has an automated test in `App/tests/e2e/` (Playwright), which runs on GitHub on every push and pull request. Every story has at least two tests; CI fails if one drops below that.
 
 **Live status:** after every push to `main`, CI writes each test's result into its user story issue (#13 – #27, #36, #46 – #55), so the issues always show the latest Pass / Fail. Each story also gets a label on the Issues list: `tests: passing`, `tests: partial` (some criteria not met or built yet), `tests: not built` or `tests: failing`. The statuses below are a snapshot.
 

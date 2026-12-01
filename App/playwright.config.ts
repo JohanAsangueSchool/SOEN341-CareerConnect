@@ -9,7 +9,9 @@ const PORT = 3000;
 const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({
-    testDir: './tests',
+    // Browser acceptance tests only; the unit tests (tests/unit) and the AI
+    // evaluation (tests/ai-eval) run on Vitest.
+    testDir: './tests/e2e',
 
     // The suite shares two seeded Supabase accounts and writes resume rows, so
     // tests are run serially to keep them from interfering with each other.
@@ -17,7 +19,8 @@ export default defineConfig({
     workers: 1,
 
     forbidOnly: !!process.env.CI,
-    retries: process.env.CI ? 2 : 0,
+    // One retry in CI for a flaky run; more only made failing runs much slower.
+    retries: process.env.CI ? 1 : 0,
     // `npx playwright show-report` opens the HTML report of the last run. The
     // JSON results feed the status tables on the user story issues in CI.
     reporter: [
@@ -38,8 +41,7 @@ export default defineConfig({
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] },
             dependencies: ['setup'],
-            // Unit tests in tests/unit are run by Vitest (`npm run test:unit`)
-            testIgnore: [/auth\.setup\.ts/, /tests[\\/]unit[\\/]/],
+            testIgnore: /auth\.setup\.ts/,
         },
     ],
 

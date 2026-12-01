@@ -163,9 +163,14 @@ test('AC-25.1 a Worker can ask for AI feedback on a resume', async ({ page }) =>
         await expect(
             dialog.getByRole('heading', { name: `AI feedback for ${title}` }),
         ).toBeVisible();
-        // Either the review starts, or the page says AI is not set up.
+        // The review starts, or has already answered: with feedback or with a
+        // message (AI not set up, or the free tier busy). "Analyze again" is
+        // disabled until there is an answer.
         await expect(
-            dialog.getByText('Reviewing your resume…').or(dialog.getByRole('alert')),
+            dialog
+                .getByText('Reviewing your resume…')
+                .or(dialog.getByRole('button', { name: 'Analyze again', disabled: false }))
+                .first(),
         ).toBeVisible();
     } finally {
         await deleteResume(page, title);

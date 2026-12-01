@@ -1,28 +1,10 @@
 name: Run Tests
 
-# Changes that only touch logs, minutes or documentation cannot break the app,
-# so they skip the tests. The acceptance tests run one at a time across every
-# branch (shared test accounts), and these changes otherwise queued 7-minute
-# runs in front of real ones.
 on:
     push:
         branches: [main, dev]
-        paths-ignore:
-            - 'AI_Log/**'
-            - 'Contributions_Log/**'
-            - 'Minutes/**'
-            - 'Documentation/**'
-            - '**/*.md'
-            - '**/*.pdf'
     pull_request:
         branches: [main, dev]
-        paths-ignore:
-            - 'AI_Log/**'
-            - 'Contributions_Log/**'
-            - 'Minutes/**'
-            - 'Documentation/**'
-            - '**/*.md'
-            - '**/*.pdf'
     # Run by hand from the Actions tab; this is also the only run that includes
     # the AI feature evaluation (below).
     workflow_dispatch:
@@ -32,6 +14,36 @@ defaults:
         working-directory: App
 
 jobs:
+    # Whether anything besides logs, minutes and documentation changed. Those
+    # cannot break the app, so they skip the acceptance tests: the tests run one
+    # at a time across every branch (shared test accounts), and these changes
+    # otherwise queued 7-minute runs in front of real ones. The other jobs
+    # always run, so every pull request still shows all its checks.
+    changes:
+        name: Detect code changes
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            pull-requests: read
+        outputs:
+            code: ${{ steps.filter.outputs.code }}
+        steps:
+            - uses: actions/checkout@v4
+            - id: filter
+              uses: dorny/paths-filter@v3
+              with:
+                  predicate-quantifier: every
+                  filters: |
+                      code:
+                          - '**'
+                          - '!AI_Log/**'
+                          - '!Contributions_Log/**'
+                          - '!Minutes/**'
+                          - '!Documentation/**'
+                          - '!wiki/**'
+                          - '!**/*.md'
+                          - '!**/*.pdf'
+
     # Lint, static analysis, unit tests and build need no credentials, so this
     # job is the gate that always runs on a pull request.
     build:
@@ -120,6 +132,9 @@ jobs:
     acceptance-tests:
         name: Acceptance tests
         runs-on: ubuntu-latest
+        # Skipped (and shown as skipped) when only logs, minutes or docs changed.
+        needs: changes
+        if: ${{ needs.changes.outputs.code == 'true' || github.event_name == 'workflow_dispatch' }}
         # Every run shares the same Supabase test accounts, and signing out ends
         # the account's sessions everywhere, so runs must not overlap. Runs wait
         # for each other instead of being cancelled.

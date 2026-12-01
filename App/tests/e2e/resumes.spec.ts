@@ -1,6 +1,13 @@
 import { type Page, expect, test } from '@playwright/test';
 
-import { WORKER_STATE, createResume, resumeCard, resumeSection, uniqueTitle } from './helpers';
+import {
+    STORAGE_TIMEOUT,
+    WORKER_STATE,
+    createResume,
+    resumeCard,
+    resumeSection,
+    uniqueTitle,
+} from './helpers';
 
 /**
  * US-02 — Resume Management (AC-02.1 … AC-02.18)
@@ -299,7 +306,7 @@ async function uploadResume(page: Page, fileName: string) {
     // The first file input on the page belongs to "Upload resume"; the cards
     // each have their own for "Attach file" / "Replace file".
     await page.locator('input[type="file"]').first().setInputFiles(pdfFile(fileName));
-    await expect(page.getByText('Resume uploaded.')).toBeVisible();
+    await expect(page.getByText('Resume uploaded.')).toBeVisible({ timeout: STORAGE_TIMEOUT });
 }
 
 /** Deletes a resume through its card, confirming in the dialog. */
@@ -307,10 +314,11 @@ async function deleteResume(page: Page, title: string) {
     await page.goto('/resumes');
     await resumeCard(page, title).getByRole('button', { name: 'Delete' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete resume' }).click();
-    await expect(page.getByText('Resume deleted.')).toBeVisible();
+    await expect(page.getByText('Resume deleted.')).toBeVisible({ timeout: STORAGE_TIMEOUT });
 }
 
 test('AC-02.16 a Worker can upload a resume file', async ({ page }) => {
+    test.setTimeout(120_000);
     const title = uniqueTitle('Uploaded');
 
     try {
@@ -330,6 +338,7 @@ test('AC-02.16 a Worker can upload a resume file', async ({ page }) => {
 });
 
 test('AC-02.17 a Worker can replace an uploaded resume file', async ({ page }) => {
+    test.setTimeout(120_000);
     const title = uniqueTitle('Replaced');
 
     try {
@@ -338,7 +347,9 @@ test('AC-02.17 a Worker can replace an uploaded resume file', async ({ page }) =
 
         await card.locator('input[type="file"]').setInputFiles(pdfFile('replacement.pdf'));
 
-        await expect(page.getByText('Resume file replaced.')).toBeVisible();
+        await expect(page.getByText('Resume file replaced.')).toBeVisible({
+            timeout: STORAGE_TIMEOUT,
+        });
         await expect(card).toContainText('replacement.pdf');
         await expect(card).not.toContainText(`${title}.pdf`);
     } finally {

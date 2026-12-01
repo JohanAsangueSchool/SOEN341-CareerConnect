@@ -165,31 +165,43 @@ describe('signupFormSchema', () => {
 });
 
 describe('accountFormSchema', () => {
-    // The professional profile fields added for US-01 (#107).
-    const professional = { city: 'Montreal', field: 'Software engineering', bio: '' };
+    const profile = { city: ' Montreal ', field: 'Software', bio: 'Student developer.' };
 
-    it('is the sign-up form without the account type and password, plus the professional profile', () => {
+    it('is the sign-up form without the account type and password, plus the profile fields', () => {
+        // Built field by field: sonarjs/void-use rejects `void` to drop the unused ones.
         const account = {
             first_name: validSignup.first_name,
             last_name: validSignup.last_name,
             email: validSignup.email,
             phone: validSignup.phone,
             postal_code: validSignup.postal_code,
-            ...professional,
         };
 
-        expect(accountFormSchema.parse({ ...validSignup, ...professional })).toEqual(account);
+        expect(accountFormSchema.parse({ ...validSignup, ...profile })).toEqual({
+            ...account,
+            ...profile,
+            city: 'Montreal',
+        });
         expect(Object.keys(accountFormSchema.shape)).not.toContain('password');
         expect(Object.keys(accountFormSchema.shape)).not.toContain('account_type');
     });
 
-    it('limits the length of the professional profile', () => {
-        const result = accountFormSchema.safeParse({
-            ...validSignup,
-            ...professional,
-            bio: 'x'.repeat(501),
+    it('allows the city, field and bio to be empty', () => {
+        expect(
+            accountFormSchema.safeParse({ ...validSignup, city: '', field: '', bio: '' }).success,
+        ).toBe(true);
+    });
+
+    it('limits the city and field to 100 characters and the bio to 500', () => {
+        const atLimit = { city: 'a'.repeat(100), field: 'b'.repeat(100), bio: 'c'.repeat(500) };
+        expect(accountFormSchema.safeParse({ ...validSignup, ...atLimit }).success).toBe(true);
+
+        const tooLong = { city: 'a'.repeat(101), field: 'b'.repeat(101), bio: 'c'.repeat(501) };
+        expect(errors(accountFormSchema.safeParse({ ...validSignup, ...tooLong }))).toEqual({
+            city: 'City must be maximum 100 characters.',
+            field: 'Field must be maximum 100 characters.',
+            bio: 'Bio must be maximum 500 characters.',
         });
-        expect(errors(result).bio).toBe('Bio must be maximum 500 characters.');
     });
 });
 

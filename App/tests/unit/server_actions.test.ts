@@ -120,7 +120,7 @@ describe('updateAccount', () => {
         phone: '514-555-0100',
         postal_code: 'H3G 1M8',
         city: 'Montreal',
-        field: 'Software engineering',
+        field: 'Software',
         bio: 'Student developer.',
     };
     const profile = { ...details, account_type: 'Worker', avatar_url: null };

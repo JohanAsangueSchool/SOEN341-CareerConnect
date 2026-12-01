@@ -165,14 +165,38 @@ describe('signupFormSchema', () => {
 });
 
 describe('accountFormSchema', () => {
-    it('is the sign-up form without the account type and password', () => {
+    const profile = { city: ' Montreal ', field: 'Software', bio: 'Student developer.' };
+
+    it('is the sign-up form without the account type and password, plus the profile fields', () => {
         const { account_type, password, ...account } = validSignup;
         void account_type;
         void password;
 
-        expect(accountFormSchema.parse({ ...validSignup })).toEqual(account);
+        expect(accountFormSchema.parse({ ...validSignup, ...profile })).toEqual({
+            ...account,
+            ...profile,
+            city: 'Montreal',
+        });
         expect(Object.keys(accountFormSchema.shape)).not.toContain('password');
         expect(Object.keys(accountFormSchema.shape)).not.toContain('account_type');
+    });
+
+    it('allows the city, field and bio to be empty', () => {
+        expect(
+            accountFormSchema.safeParse({ ...validSignup, city: '', field: '', bio: '' }).success,
+        ).toBe(true);
+    });
+
+    it('limits the city and field to 100 characters and the bio to 500', () => {
+        const atLimit = { city: 'a'.repeat(100), field: 'b'.repeat(100), bio: 'c'.repeat(500) };
+        expect(accountFormSchema.safeParse({ ...validSignup, ...atLimit }).success).toBe(true);
+
+        const tooLong = { city: 'a'.repeat(101), field: 'b'.repeat(101), bio: 'c'.repeat(501) };
+        expect(errors(accountFormSchema.safeParse({ ...validSignup, ...tooLong }))).toEqual({
+            city: 'City must be maximum 100 characters.',
+            field: 'Field must be maximum 100 characters.',
+            bio: 'Bio must be maximum 500 characters.',
+        });
     });
 });
 

@@ -7,6 +7,8 @@ import { FaEnvelope, FaHeart, FaLocationDot, FaPhone, FaRegHeart } from 'react-i
 import { toaster } from '@/components/ui/toaster';
 import { CandidateType, addFavoriteCandidate, removeFavoriteCandidate } from '@/lib/supabase/apis';
 import { createClientSupabase } from '@/lib/supabase/client';
+import NextLink from 'next/link';
+import {FaUser} from 'react-icons/fa6';
 
 /** A Worker shown to a Recruiter, with their contact details and a favorite toggle. */
 export function CandidateCard({
@@ -100,6 +102,12 @@ export function CandidateCard({
                         No skills listed yet.
                     </Text>
                 )}
+                <NextLink href={`/candidates/${candidate.id}`} className = 'self-start'>
+                    <Button size ='sm' variant='outline'>
+                        <FaUser />
+                        View profile and resumes
+                    </Button>
+                </NextLink>
             </Card.Body>
         </Card.Root>
     );
